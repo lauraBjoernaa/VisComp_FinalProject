@@ -50,9 +50,24 @@ target_link_libraries(Intro PRIVATE
     ${OpenCV_LIBS}
 )
 
+
+
 # Calibration 
 add_executable(cameraCalibration 
 	cameraCalibration.cpp 
+)
+
+target_link_libraries(cameraCalibration PRIVATE
+    ${OpenCV_LIBS}
+)
+
+# Features 
+add_executable(Features 
+	features.cpp 
+)
+
+target_link_libraries(Features PRIVATE
+    ${OpenCV_LIBS}
 )
 
 
@@ -63,7 +78,7 @@ target_compile_definitions(cameraCalibration PRIVATE
 target_compile_definitions(Intro PRIVATE
     PROJECT_DIR="${CMAKE_SOURCE_DIR}"
 )
-
-target_link_libraries(cameraCalibration PRIVATE
-    ${OpenCV_LIBS}
+target_compile_definitions(Features PRIVATE
+    PROJECT_DIR="${CMAKE_SOURCE_DIR}"
 )
+

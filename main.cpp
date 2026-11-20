@@ -43,9 +43,9 @@ using namespace cv;
 using namespace std;
 
 
-// Camera calibration 
+// Include relevant functions 
 #include <cameraCalibration.cpp>
-
+#include <features.cpp>
 
 //Texture
 #define STB_IMAGE_IMPLEMENTATION
@@ -572,8 +572,21 @@ int main(void)
     if (!calibration) {
         cout << "Calibration of camera failed!" << endl;
         return -1;
+    } else {
+        cout << "CALIBRATION SUCCESSFUL" << endl;
     }
     
+    // Feature detection, description, then matching and tracking
+    bool feat = features();
+
+    if (!feat) {
+        cout << "No features!" << endl;
+        return -1;
+    }
+    else {
+        cout << "FEATURES" << endl;
+    }
+
     //Init a basic window
     bool windowInitSucess = initWindow("Part01");
     if(!windowInitSucess){
