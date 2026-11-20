@@ -36,20 +36,24 @@ bool features() {
 		std::cerr << "Could not open calibration file!" << std::endl;
 		return false;
 	}
-	else
+
+
+
+	calibrationFile["cameraMatrix"] >> cameraMatrix;
+	calibrationFile["distCoeffs"] >> distCoeffs;
+
+	if (cameraMatrix.empty() || distCoeffs.empty())
 	{
-		calibrationFile["cameraMatrix"] >> cameraMatrix;
-		calibrationFile["distCoeffs"] >> distCoeffs;
-		if (cameraMatrix.empty() || distCoeffs.empty())
-		{
-			std::cerr << "Calibration parameters are unavailable" << std::endl;
-		}
-		calibrationFile.release();
-		std::cout << "Calibration parameters loaded! \n"
-			<< std::endl;
-		std::cout << "Camera matrix: \n"
-			<< cameraMatrix << std::endl;
+		std::cerr << "Calibration parameters are unavailable" << std::endl;
 	}
+	calibrationFile.release();
+	if (cameraMatrix.empty() || distCoeffs.empty()) {
+		cerr << "Calibration parameters are empty!" << endl;
+		return false;
+	}
+	std::cout << "Calibration parameters loaded! \n" << std::endl;
+	std::cout << "Camera matrix: \n" << cameraMatrix << std::endl;
+	
 
 
 	// DINO is 7 cm x 11 cm on my phone 

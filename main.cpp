@@ -565,8 +565,8 @@ void renderLoop(){
 int main(void)
 {
     // Calibrating the camera 
-    Mat cameraMatrix;
-    vector<double> distCoeffs;
+    Mat cameraMatrix = Mat::eye(3, 3, CV_64F); //The intrinsic matrix K
+    Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
     bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
 
     if (!calibration) {
@@ -584,7 +584,7 @@ int main(void)
         return -1;
     }
     else {
-        cout << "FEATURES" << endl;
+        cout << "FEATURES WORKED!" << endl;
     }
 
     //Init a basic window

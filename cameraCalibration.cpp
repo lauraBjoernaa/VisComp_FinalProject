@@ -23,7 +23,7 @@ using namespace std;
 
 
 
-bool calibrateCamera(Mat& cameraMatrix, vector<double>& distCoeffs) {
+bool calibrateCamera(Mat& cameraMatrix, Mat& distCoeffs) {
 	// Input parameters 
 	vector<vector<Point3f>> objectPoints; //3D points
 	vector<vector<Point2f>> imagePoints; //corners
