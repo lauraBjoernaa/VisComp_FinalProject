@@ -1,14 +1,3 @@
-/*
- * SimpleWindow.cpp
- *
- * Adapted from http://www.opengl-tutorial.org
- * by Stefanie Zollmann
- * 
- * Simple Demonstration for getting started with opening a simple window that does not nothing but is prepared for displaying output using OpenGL
- *
- */
-
-
 /* ------------------------------------------------------------------------- */
 /* ---- INCLUDES ----------------------------------------------------------- */
 /*
@@ -53,6 +42,9 @@ using namespace glm;
 using namespace cv;
 using namespace std;
 
+
+// Camera calibration 
+#include <cameraCalibration.cpp>
 
 
 //Texture
@@ -505,13 +497,12 @@ void renderLoop(){
         camera >> frame;
         if (!frame.empty()) {
             // OpenCV camera frames are BGR and start at the top-left. - from Stefanie
+            flip(frame, frame, -1);
             if (grayscale) {
                 cvtColor(frame, frame, COLOR_BGR2GRAY);
                 cvtColor(frame, frame, COLOR_GRAY2RGB);
-                flip(frame, frame, -1);
             }  else {
                 cvtColor(frame, frame, COLOR_BGR2RGB);
-                flip(frame, frame, -1);
             }
 
             glActiveTexture(GL_TEXTURE0);
@@ -571,9 +562,19 @@ void renderLoop(){
  *  This is the main function that does all the work.
  *  Creates the window and than calls renderLoop.
  */
-int main( void )
+int main(void)
 {
-	//Init a basic window
+    // Calibrating the camera 
+    Mat cameraMatrix;
+    vector<double> distCoeffs;
+    bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
+
+    if (!calibration) {
+        cout << "Calibration of camera failed!" << endl;
+        return -1;
+    }
+    
+    //Init a basic window
     bool windowInitSucess = initWindow("Part01");
     if(!windowInitSucess){
         return -1;
@@ -595,7 +596,6 @@ int main( void )
 
     // Do the actual rendering work
     renderLoop();
-
 
 
 	// Close OpenGL window and terminate GLFW

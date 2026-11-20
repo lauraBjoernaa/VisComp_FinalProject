@@ -42,10 +42,28 @@ add_definitions(
 
 # OpenGL Part Intro
 add_executable(Intro
-	simpleWindow.cpp
+	main.cpp
 )
 target_link_libraries(Intro PRIVATE
     ${OPENGL_LIBRARY}
     glfw
+    ${OpenCV_LIBS}
+)
+
+# Calibration 
+add_executable(cameraCalibration 
+	cameraCalibration.cpp 
+)
+
+
+# Get the project directory 
+target_compile_definitions(cameraCalibration PRIVATE
+    PROJECT_DIR="${CMAKE_SOURCE_DIR}"
+)
+target_compile_definitions(Intro PRIVATE
+    PROJECT_DIR="${CMAKE_SOURCE_DIR}"
+)
+
+target_link_libraries(cameraCalibration PRIVATE
     ${OpenCV_LIBS}
 )
