@@ -14,6 +14,8 @@ find_package(glfw3 REQUIRED)
 find_package(glm REQUIRED)
 find_package(OpenCV REQUIRED)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 
 include_directories(
@@ -50,35 +52,9 @@ target_link_libraries(Intro PRIVATE
     ${OpenCV_LIBS}
 )
 
-
-
-# Calibration 
-add_executable(cameraCalibration 
-	cameraCalibration.cpp 
-)
-
-target_link_libraries(cameraCalibration PRIVATE
-    ${OpenCV_LIBS}
-)
-
-# Features 
-add_executable(Features 
-	features.cpp 
-)
-
-target_link_libraries(Features PRIVATE
-    ${OpenCV_LIBS}
-)
-
-
 # Get the project directory 
-target_compile_definitions(cameraCalibration PRIVATE
-    PROJECT_DIR="${CMAKE_SOURCE_DIR}"
-)
 target_compile_definitions(Intro PRIVATE
-    PROJECT_DIR="${CMAKE_SOURCE_DIR}"
+    PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
 )
-target_compile_definitions(Features PRIVATE
-    PROJECT_DIR="${CMAKE_SOURCE_DIR}"
-)
+
 

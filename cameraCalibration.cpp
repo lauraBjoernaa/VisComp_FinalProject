@@ -9,7 +9,7 @@
 #include <vector>
 #include <iostream> //std::
 #include <opencv2/calib3d.hpp> //calibrate camera 
-#include <direct.h> //directory
+#include <filesystem>
 
 
  /*
@@ -40,12 +40,16 @@ bool calibrateCamera(Mat& cameraMatrix, Mat& distCoeffs) {
 	float dimension = 26.5f;
 
 
-	// Found my dreictory in the CMakefile
-	std::cout << "PROJECT_DIR:" << PROJECT_DIR << std::endl;
+	// Get project directory from CMake
+	filesystem::path projectPath(PROJECT_DIR);
 
-	// Finding the realtive path to the images of the Chessboard
+	cout << "PROJECT_DIR: " << projectPath << endl;
+
+	// Find chessboard images
+	filesystem::path chessboardPath = projectPath / "Chessboard";
 	vector<String> images;
-	glob(string(PROJECT_DIR) + "/Chessboard/*.jpg", images);
+
+	glob((chessboardPath / "*.jpg").string(), images);
 
 
 	// Going through all the images 
@@ -104,8 +108,9 @@ bool calibrateCamera(Mat& cameraMatrix, Mat& distCoeffs) {
 	double rms = calibrateCamera(objectPoints, imagePoints, imageSize, cameraMatrix, distCoeffs, rotationVectors, translationsVectors);
 
 	// ---- Load variables needed for calibration from YAML file
-	string yamlPath = string(PROJECT_DIR) + "/calibration/camera.yaml";
-	cv::FileStorage calibrationFile(yamlPath, cv::FileStorage::WRITE);
+	filesystem::path yamlPath = projectPath / "calibration" / "camera.yaml";
+
+	cv::FileStorage calibrationFile(yamlPath.string(), cv::FileStorage::WRITE);
 	if (!calibrationFile.isOpened())
 	{
 		cerr << "Could not open calibration file!" << endl;

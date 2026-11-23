@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7. semester/VisComp/Final Assignment/VisComp_FinalProject/build",
+  "command": "/usr/bin/clang++ -DGLEW_STATIC -DPROJECT_DIR=\"\\\"/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7. semester/VisComp/Final Assignment/VisComp_FinalProject\\\"\" -DTW_NO_DIRECT3D -DTW_NO_LIB_PRAGMA -DTW_STATIC -D_CRT_SECURE_NO_WARNINGS -I\"/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7. semester/VisComp/Final Assignment/VisComp_FinalProject/external\" -I\"/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7. semester/VisComp/Final Assignment/VisComp_FinalProject/.\" -F/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks -isystem /opt/homebrew/Cellar/opencv/5.0.0_10/include/opencv5 -isystem /opt/homebrew/include -g -std=gnu++17 -arch arm64   -D GLM_ENABLE_EXPERIMENTAL -o CMakeFiles/Intro.dir/main.cpp.o -c \"/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7. semester/VisComp/Final Assignment/VisComp_FinalProject/main.cpp\"",
+  "file": "/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7. semester/VisComp/Final Assignment/VisComp_FinalProject/main.cpp",
+  "output": "CMakeFiles/Intro.dir/main.cpp.o"
+}
+]
