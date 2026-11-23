@@ -53,7 +53,7 @@ bool features() {
 	}
 	std::cout << "Calibration parameters loaded! \n" << std::endl;
 	std::cout << "Camera matrix: \n" << cameraMatrix << std::endl;
-	
+
 
 
 	// DINO is 7 cm x 11 cm on my phone 
@@ -85,6 +85,12 @@ bool features() {
 		cerr << "Error";
 		return false;
 	}
+
+	//declares the scaled size of the object
+	float dinoWidth = 11.0f;
+	float dinoHeight = 7.0f;
+	float scaleX = dinoWidth / dinoImg.cols;
+	float scaleY = dinoHeight / dinoImg.rows;
 
 	//SIFT 
 	auto sift = SIFT::create(2000);
@@ -142,7 +148,7 @@ bool features() {
 
 
 		//RANSAC
-		if (pts1.size() >= 4) {
+		if (pts1.size() >= 6) {
 			Mat inlierMask; //output
 			// pts1 = src_pts, pts2 = dst_pts 
 			Mat H = findHomography(pts1, pts2, RANSAC, 3.0, inlierMask, 2000, 0.995);
@@ -158,35 +164,49 @@ bool features() {
 					}
 				}
 
-				//making 2D points into 3D points
-				float dinoWidth = 11.0f;
-				float dinoHeight = 7.0f;
-				float scaleX = dinoWidth / dinoImg.cols;
-				float scaleY = dinoHeight / dinoImg.rows;
-				vector<Point3f> dinoObjectPoints;
+				if (inlierSrc.size() >= 6) {
+					//making 2D points into 3D points
+					vector<Point3f> dinoObjectPoints;
 
-				for (const auto& p : inlierSrc) {
-					dinoObjectPoints.push_back(
-						Point3f(
-							p.x * scaleX,
-							p.y * scaleY,
-							0.0f
-						)
-					);
-				}
+					for (const auto& p : inlierSrc) {
+						dinoObjectPoints.push_back(
+							Point3f(
+								p.x * scaleX,
+								p.y * scaleY,
+								0.0f
+							)
+						);
+					}
 
 
-				// Estimate a simple pose using the camera calibration 
-				Mat rvec, tvec;
-				bool pose = false;
-				// n >= 4 
-				if (dinoObjectPoints.size() >= 4) {
-					pose = solvePnP(dinoObjectPoints, inlierDst, cameraMatrix, distCoeffs, rvec, tvec);
-				}
+					// Estimate a simple pose using the camera calibration
+					vector<int> inliers;
+					Mat rvec, tvec;
+					bool pose = solvePnPRansac(
+						dinoObjectPoints, inlierDst,
+						cameraMatrix, distCoeffs,
+						rvec, tvec,
+						false, 200, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE);
 
+					//refining on inliers only
+					if (!pose || inliers.size() < 4) {
+						if (waitKey(1) == 27) break;
+						continue;
+					}
 
-				//check if pose estimation worked
-				if (pose) {
+					vector<Point3f> inlierObj;
+					vector<Point2f> inlierImg;
+
+					for (int idx : inliers) {
+						inlierObj.push_back(dinoObjectPoints[idx]);
+						inlierImg.push_back(inlierDst[idx]);
+					}
+
+					solvePnP(inlierObj, inlierImg,
+						cameraMatrix, distCoeffs,
+						rvec, tvec,
+						true, SOLVEPNP_ITERATIVE);
+
 
 					// Create 3D coorndiates for the 3 axis, and use reproject points function in open cv to get it into image space with rvec and tvec and then just draw 
 
@@ -198,7 +218,7 @@ bool features() {
 						Point3f(0,0,-2)
 					};
 
-					std::vector<cv::Point2f> projectedPoints;
+					vector<Point2f> projectedPoints;
 
 					projectPoints(axisPoints, rvec, tvec, cameraMatrix, distCoeffs, projectedPoints);
 
@@ -206,9 +226,6 @@ bool features() {
 					line(frame, projectedPoints[0], projectedPoints[1], Scalar(0, 0, 255), 3);
 					line(frame, projectedPoints[0], projectedPoints[2], Scalar(0, 255, 0), 3);
 					line(frame, projectedPoints[0], projectedPoints[3], Scalar(255, 0, 0), 3);
-
-
-
 				}
 				else {
 					cout << "Pose estimation failed!" << endl;
@@ -237,6 +254,6 @@ bool features() {
 	cap.release();
 	destroyAllWindows();
 
-
 	return true;
+
 }
