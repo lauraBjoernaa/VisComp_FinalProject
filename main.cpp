@@ -10,21 +10,21 @@
 #include <vector>
 #include <iostream> //std::
 
-/* 
- * Include Glad
- */
- 
+ /*
+  * Include Glad
+  */
+
 #define GLAD_GL_IMPLEMENTATION
 #include <glad/gl.h>
 #define GLFW_INCLUDE_NONE
-/*
- * Include GLFW 
- * Multi-platform library for creating windows, contexts and surfaces, receiving input and events.
- */
+  /*
+   * Include GLFW
+   * Multi-platform library for creating windows, contexts and surfaces, receiving input and events.
+   */
 #include <GLFW/glfw3.h>
 GLFWwindow* window;
 
-/* 
+/*
  *Include GLM - OpenGL Maths
  */
 #include <glm/glm.hpp>
@@ -100,7 +100,7 @@ const char* fragmentShaderSourceTexture = "#version 330 core\n"
 "}\0";
 
 
- 
+
 
 /* ---- Helper Functions  ------------------------------------------------------- */
 
@@ -110,28 +110,28 @@ const char* fragmentShaderSourceTexture = "#version 330 core\n"
  *  This is used to set up a simple window using GLFW.
  *  Returns true if sucessful otherwise false.
  */
-bool initWindow(std::string windowName){
-    
-    
+bool initWindow(std::string windowName) {
+
+
     // Initialise GLFW
-    if( !glfwInit() )
+    if (!glfwInit())
     {
-        fprintf( stderr, "Failed to initialize GLFW\n" );
+        fprintf(stderr, "Failed to initialize GLFW\n");
         getchar();
         return false;
     }
-    
+
     glfwWindowHint(GLFW_SAMPLES, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE); //so i can change the size
-    
+
     // Open a window 
-    window = glfwCreateWindow( 1024, 768, windowName.c_str(), NULL, NULL);
+    window = glfwCreateWindow(1024, 768, windowName.c_str(), NULL, NULL);
     // and create its OpenGL context
-    if( window == NULL ){
-        fprintf( stderr, "Failed to open GLFW window. If you have an Intel GPU, they are not 3.3 compatible. .\n" );
+    if (window == NULL) {
+        fprintf(stderr, "Failed to open GLFW window. If you have an Intel GPU, they are not 3.3 compatible. .\n");
         getchar();
         glfwTerminate();
         return false;
@@ -139,16 +139,16 @@ bool initWindow(std::string windowName){
 
     // set the context as current - important! 
     glfwMakeContextCurrent(window);
-    
+
     return true;
-    
+
 }
 
 
 
 GLuint loadTexture(const char* filename)
 {
-// from Stefanie
+    // from Stefanie
 
     cv::Mat image = cv::imread(filename, cv::IMREAD_COLOR);
     if (image.empty()) {
@@ -376,7 +376,7 @@ std::pair<unsigned int, unsigned int> initCubes() {
         -0.5f,  0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
     };
 
-    
+
 
     // generate vertex buffor object 
     unsigned int VBO, VAO;
@@ -412,11 +412,11 @@ std::pair<unsigned int, unsigned int> initCubes() {
 /*
  *  renderLoop
  *
- *  This function is doing the actual render work 
+ *  This function is doing the actual render work
  *  In this example it does not nothing but only clearing the screen
  *  In the next examples we will see how the rendering will be done here.
  */
-void renderLoop(){
+void renderLoop() {
     // Initialize cube things 
     auto cubeInfo = initCubes();
     unsigned int shaderProgram = cubeInfo.first;
@@ -440,20 +440,20 @@ void renderLoop(){
     unsigned int VAOT = textureInfo.second;
     // Get the texture 
     GLuint texture = loadTexture("C:\\Users\\laura\\OneDrive\\Skrivebord\\Visual Computing\\OpenGLIntro_2026\\out\\build\\x64-Debug\\funny3.jpeg");
-   
+
     // Live background 
     VideoCapture camera;
     Mat frame;
     camera.open(0);
-    
-    
+
+
     // Check if the ESC key was pressed or the window was closed
-    while( glfwGetKey(window, GLFW_KEY_ESCAPE ) != GLFW_PRESS && glfwWindowShouldClose(window) == 0 ){
+    while (glfwGetKey(window, GLFW_KEY_ESCAPE) != GLFW_PRESS && glfwWindowShouldClose(window) == 0) {
         //Clear the color 
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
         // Clear the screen.
-        glClear( GL_COLOR_BUFFER_BIT );
-            
+        glClear(GL_COLOR_BUFFER_BIT);
+
 
         // camera/view transformation
         const float radius = 10.0f;
@@ -478,21 +478,21 @@ void renderLoop(){
         // 3D - modeLoc
         unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
         glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-       
-       
+
+
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // Changing the filter and making sure that the G button is pressed once 
         if (glfwGetKey(window, GLFW_KEY_G) == GLFW_PRESS) {
             if (!isGPressed) {
                 grayscale = !grayscale;
-                isGPressed = true; 
-            }   
+                isGPressed = true;
+            }
         }
         else if (glfwGetKey(window, GLFW_KEY_G) == GLFW_RELEASE) {
-            isGPressed = false; 
+            isGPressed = false;
         }
-      
+
         // render background (texture)
         camera >> frame;
         if (!frame.empty()) {
@@ -501,7 +501,8 @@ void renderLoop(){
             if (grayscale) {
                 cvtColor(frame, frame, COLOR_BGR2GRAY);
                 cvtColor(frame, frame, COLOR_GRAY2RGB);
-            }  else {
+            }
+            else {
                 cvtColor(frame, frame, COLOR_BGR2RGB);
             }
 
@@ -516,7 +517,7 @@ void renderLoop(){
         glUseProgram(shaderProgramT);
         glBindVertexArray(VAOT);
         glDrawArrays(GL_TRIANGLES, 0, 6);
-        
+
 
         // render triangle
         glEnable(GL_DEPTH_TEST); // making the cubes render in the correct way 
@@ -535,13 +536,13 @@ void renderLoop(){
             model = glm::rotate(model, (float)glfwGetTime() * glm::radians(50.0f), glm::vec3(1.0f, 0.3f, 0.5f));
             unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
             glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-                
+
             glDrawArrays(GL_TRIANGLES, 0, 36);
         }
 
 
         //change window size dynamically - TODO
-       
+
         int width, height;
         glfwGetWindowSize(window, &width, &height);
         glfwSetWindowSize(window, width, height);
@@ -552,7 +553,7 @@ void renderLoop(){
         glfwSwapBuffers(window);
         //as for events
         glfwPollEvents();
-        
+
     }
 }
 
@@ -564,6 +565,10 @@ void renderLoop(){
  */
 int main(void)
 {
+    const float physicalWidth = 7.8f; //cm, for example 7.8f = 7.8 cm 
+    const float physicalHeight = 7.8f;
+
+
     // Calibrating the camera 
     Mat cameraMatrix = Mat::eye(3, 3, CV_64F); //The intrinsic matrix K
     Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
@@ -572,12 +577,13 @@ int main(void)
     if (!calibration) {
         cout << "Calibration of camera failed!" << endl;
         return -1;
-    } else {
+    }
+    else {
         cout << "CALIBRATION SUCCESSFUL" << endl;
     }
-    
+
     // Feature detection, description, then matching and tracking
-    bool feat = features();
+    bool feat = features(physicalWidth, physicalHeight);
 
     if (!feat) {
         cout << "No features!" << endl;
@@ -589,7 +595,7 @@ int main(void)
 
     //Init a basic window
     bool windowInitSucess = initWindow("Part01");
-    if(!windowInitSucess){
+    if (!windowInitSucess) {
         return -1;
     }
 
@@ -599,7 +605,7 @@ int main(void)
         printf("Failed to initialize OpenGL context\n");
         return -1;
     }
-    
+
     // Ensure we can capture the escape key being pressed below
     glfwSetInputMode(window, GLFW_STICKY_KEYS, GL_TRUE);
 
@@ -611,9 +617,8 @@ int main(void)
     renderLoop();
 
 
-	// Close OpenGL window and terminate GLFW
-	glfwTerminate();
+    // Close OpenGL window and terminate GLFW
+    glfwTerminate();
 
-	return 0;
+    return 0;
 }
-
