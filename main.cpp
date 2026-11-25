@@ -46,6 +46,7 @@ using namespace std;
 // Include relevant functions 
 #include <cameraCalibration.cpp>
 #include <features.cpp>
+#include <objectLoader.cpp>
 
 //Texture
 #define STB_IMAGE_IMPLEMENTATION
@@ -331,51 +332,6 @@ std::pair<unsigned int, unsigned int> initCubes() {
     //     0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f    // top 
     //};
 
-    // 3D - cube 
-    float vertices[] = {
-        -0.5f, -0.5f, -0.5f,  1.0f, 0.0f, 0.8f,
-         0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,  0.0f, 0.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f, 0.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f, 1.0f, 0.0f,
-        -0.5f, -0.5f, -0.5f,  1.0f, 0.0f, 0.8f,
-
-        -0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  1.0f, 1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  1.0f, 1.0f, 1.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f, 1.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-
-        -0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,  1.0f, 1.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-        -0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-
-         0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  1.0f, 1.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-
-        -0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  1.0f, 1.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-
-        -0.5f,  0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  1.0f, 1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  1.0f, 0.0f, 1.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f, 0.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f, 1.0f, 1.0f,
-    };
-
 
 
     // generate vertex buffor object 
@@ -386,7 +342,6 @@ std::pair<unsigned int, unsigned int> initCubes() {
     // binding VBO to VAO 
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
     // vertex data into buffer memory 
     // copy user-defined data into the currently bound buffer
 
@@ -439,7 +394,9 @@ void renderLoop() {
     unsigned int shaderProgramT = textureInfo.first;
     unsigned int VAOT = textureInfo.second;
     // Get the texture 
-    GLuint texture = loadTexture("C:\\Users\\laura\\OneDrive\\Skrivebord\\Visual Computing\\OpenGLIntro_2026\\out\\build\\x64-Debug\\funny3.jpeg");
+    string dinoPath = string(PROJECT_DIR) + "/trex-image-big.jpeg";
+    const char *dinoPathChar = dinoPath.c_str();
+    GLuint texture = loadTexture(dinoPathChar);
 
     // Live background 
     VideoCapture camera;
@@ -565,6 +522,7 @@ void renderLoop() {
  */
 int main(void)
 {
+    /*
     const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
     const float physicalHeight = 8.5f;
 
@@ -592,7 +550,7 @@ int main(void)
     else {
         cout << "FEATURES WORKED!" << endl;
     }
-
+    */
     //Init a basic window
     bool windowInitSucess = initWindow("Part01");
     if (!windowInitSucess) {
@@ -611,6 +569,20 @@ int main(void)
 
     // Dark blue background
     glClearColor(0.0f, 0.0f, 0.4f, 0.0f);
+
+    // Read our .obj file and load a 3D object 
+    vector<glm::vec3> vertices;
+    vector<glm::vec2> uvs;
+    vector<glm::vec3> normals; // won't be used at the moment 
+    string objPath = string(PROJECT_DIR) + "/Figures/Heart.obj";
+    const char *objPathChar = objPath.c_str();
+    bool resOfObjLoad = loadOBJ(objPathChar, vertices, uvs, normals);
+
+    if (resOfObjLoad) { cout << "YAY it worked" << endl; }
+
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(glm::vec3), &vertices[0], GL_STATIC_DRAW);
+   
+
 
 
     // Do the actual rendering work

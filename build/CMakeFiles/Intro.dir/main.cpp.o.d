@@ -1275,4 +1275,5 @@ CMakeFiles/Intro.dir/main.cpp.o: \
   /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__filesystem/recursive_directory_iterator.h \
   /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__filesystem/u8path.h \
   /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/./features.cpp \
+  /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/./objectLoader.cpp \
   /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/stb_image.h

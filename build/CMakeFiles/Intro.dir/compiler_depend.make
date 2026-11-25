@@ -859,6 +859,7 @@ CMakeFiles/Intro.dir/main.cpp.o: /Users/signebluhme/Library/CloudStorage/OneDriv
   /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/stdint.h \
   /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/cameraCalibration.cpp \
   /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/features.cpp \
+  /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/objectLoader.cpp \
   /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/external/glad/gl.h \
   /Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/stb_image.h \
   /opt/homebrew/Cellar/opencv/5.0.0_10/include/opencv5/opencv2/photo/segmentation.hpp \
@@ -3554,6 +3555,8 @@ CMakeFiles/Intro.dir/main.cpp.o: /Users/signebluhme/Library/CloudStorage/OneDriv
 /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__cstddef/byte.h:
 
 /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/__iterator/static_bounded_iter.h:
+
+/Users/signebluhme/Library/CloudStorage/OneDrive-Personligt/AU/Kurser/7.\ semester/VisComp/Final\ Assignment/VisComp_FinalProject/objectLoader.cpp:
 
 /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/unordered_map:
 
