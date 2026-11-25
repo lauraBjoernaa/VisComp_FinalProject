@@ -565,8 +565,8 @@ void renderLoop() {
  */
 int main(void)
 {
-    const float physicalWidth = 7.8f; //cm, for example 7.8f = 7.8 cm 
-    const float physicalHeight = 7.8f;
+    const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
+    const float physicalHeight = 8.5f;
 
 
     // Calibrating the camera 

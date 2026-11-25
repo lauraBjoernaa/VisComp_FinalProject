@@ -52,25 +52,66 @@ bool features(const float physicalWidth, const float physicalHeight) {
 	std::cout << "Camera matrix: \n" << cameraMatrix << std::endl;
 
 
+	// loading the cards 
 
-	string targetDir = string(PROJECT_DIR) + "/targetObject.jpg";
-	Mat targetImg = imread(targetDir, IMREAD_GRAYSCALE);
+	// Get project directory from CMake
+	filesystem::path projectPath(PROJECT_DIR);
 
-	if (targetImg.empty()) {
-		cout << "Could not load target image!" << endl;
-		cout << targetDir << endl;
-		return false;
+	cout << "PROJECT_DIR: " << projectPath << endl;
+	// Find chessboard images
+	filesystem::path cardPath = projectPath / "Cards";
+	vector<String> images;
+
+	glob((cardPath / "*.png").string(), images);
+
+
+	//creates sift, with 2000 maximum features
+	auto sift = cv::SIFT::create(4000, 3, 0.04, 10, 1.6);
+	// Going through all the images 
+	int i = 0;
+
+	float imageWidth;
+	float imageHeight;
+	float scaleX;
+	float scaleY;
+
+	vector<vector<KeyPoint>> kps1;
+	vector<Mat> desc1;
+
+
+	for (const auto& img : images) {
+		cout << "Processing: " << img << endl;
+
+		Mat targetImg = imread(img, IMREAD_GRAYSCALE);
+
+		if (targetImg.empty()) {
+			cout << "Could not load target image!" << endl;
+			cout << img << endl;
+			return false;
+		}
+
+		// Checks the size of the traget image, and computes the scale based on it
+		// Only calculate the scale for one of the cards
+		if (i == 0) {
+			imageWidth = targetImg.cols;
+			imageHeight = targetImg.rows;
+			cout << "\n imageWidth: " << imageWidth << endl;
+			cout << "\n imageHeight: " << imageHeight << endl;
+
+			scaleX = physicalWidth / imageWidth;
+			scaleY = physicalHeight / imageHeight;
+		}
+				
+		//we use sift to find the features in the target image
+		vector<KeyPoint> keypoints;
+		Mat descriptors;
+		sift->detectAndCompute(targetImg, noArray(), keypoints, descriptors);
+		kps1.push_back(keypoints);
+		desc1.push_back(descriptors);
+
+		i++;
 	}
 
-
-	//Checks the size of the traget image, and computes the scale based on it
-	const float imageWidth = targetImg.cols;
-	const float imageHeight = targetImg.rows;
-	cout << "\n imageWidth: " << imageWidth << endl;
-	cout << "\n imageHeight: " << imageHeight << endl;
-
-	const float scaleX = physicalWidth / imageWidth;
-	const float scaleY = physicalHeight / imageHeight;
 
 	//starts the video capture
 	VideoCapture cap(0);
@@ -81,14 +122,7 @@ bool features(const float physicalWidth, const float physicalHeight) {
 		return false;
 	}
 
-	//creates sift, with 2000 maximum features
-	auto sift = cv::SIFT::create(2000);
-
-	//we use sift to find the features in the target image
-	vector<KeyPoint> kps1;
-	Mat desc1;
-	sift->detectAndCompute(targetImg, noArray(), kps1, desc1);
-
+	
 	//creating our matcher
 	auto matcher = BFMatcher::create(NORM_L2, false);
 
@@ -108,104 +142,137 @@ bool features(const float physicalWidth, const float physicalHeight) {
 		//detects features in the camera feed
 		sift->detectAndCompute(grayFrame, noArray(), kps2, desc2);
 
-		if (desc1.rows < 2 || desc2.rows < 2) {
-			if (waitKey(1) == 27)break;
-			continue;
-		}
-
-		// We match the desciptions of the features from the target image and the camera feed
-		vector<vector<DMatch>> knnMatches;
-		matcher->knnMatch(desc1, desc2, knnMatches, 2);
-
-		vector<DMatch> goodMatches;
-		vector<Point2f> srcPts, destPts;
-
-		// finding good matches with k-nearest neighbour
-		for (const auto& m : knnMatches) {
-			if (m.size() >= 2 && m[0].distance < 0.8f * m[1].distance) {
-				goodMatches.push_back(m[0]);
-				srcPts.push_back(kps1[m[0].queryIdx].pt);
-				destPts.push_back(kps2[m[0].trainIdx].pt);
-			}
-		}
-		cout << "Good matches: " << goodMatches.size() << "\n";
-
-
-		if (srcPts.size() >= 6) { //Ensures we've gotten a sufficient amount of good match points to run the program
-			Mat H;
-			vector<uchar> inlierMask;
-			// finds the homography between the targetObject and current frame
-			H = findHomography(srcPts, destPts, RANSAC, 3.0, inlierMask);
-
-			vector<Point2f> inlierSrc, inlierDest;
-			for (size_t k = 0; k < inlierMask.size(); k++) {
-				if (inlierMask[k])
-				{
-					inlierSrc.push_back(srcPts[k]);
-					inlierDest.push_back(destPts[k]);
-				}
+		for (int i = 0; i < images.size(); i++) {
+			if (desc1[i].rows < 2 || desc2.rows < 2) {
+				if (waitKey(1) == 27)break;
+				continue;
 			}
 
-			if (inlierSrc.size() >= 6) {
+			// We match the desciptions of the features from the target image and the camera feed
+			vector<vector<DMatch>> knnMatches;
+			matcher->knnMatch(desc1[i], desc2, knnMatches, 2);
 
-				//define 3d coordinate system with target lying flat on XY
-				vector<Point3f> objPts;
-				for (const auto& p : inlierSrc) {
-					objPts.emplace_back(p.x * scaleX, p.y * scaleY, 0.0f);
+			vector<DMatch> goodMatches;
+			vector<Point2f> srcPts, destPts;
+
+			// finding good matches with k-nearest neighbour
+			for (const auto& m : knnMatches) {
+				if (m.size() >= 2 && m[0].distance < 0.7f * m[1].distance) {
+					goodMatches.push_back(m[0]);
+					srcPts.push_back(kps1[i][m[0].queryIdx].pt);
+					destPts.push_back(kps2[m[0].trainIdx].pt);
 				}
+			}
+			//cout << "Good matches: " << goodMatches.size() << "\n";
 
 
-				//robustly finding 3D-2D inliers from the original matches
-				vector<int> inliers;
-				Mat rvec, tvec;
-				bool ok = solvePnPRansac(
-					objPts, inlierDest,
-					cameraMatrix, distCoeffs,
-					rvec, tvec,
-					false, 200, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE);
+			if (srcPts.size() >= 6) { //Ensures we've gotten a sufficient amount of good match points to run the program
+				Mat H;
+				vector<uchar> inlierMask;
+				// finds the homography between the targetObject and current frame
+				H = findHomography(srcPts, destPts, RANSAC, 3.0, inlierMask);
 
-				//refining on inliers only
-				if (!ok || inliers.size() < 4) {
-					imshow("Pose Estimation", frame);
-					if (waitKey(1) == 27) break;
+				
+				if (H.empty() || inlierMask.empty())
 					continue;
+
+				
+
+				vector<Point2f> inlierSrc, inlierDest;
+				for (size_t k = 0; k < inlierMask.size(); k++) {
+					if (inlierMask[k])
+					{
+						inlierSrc.push_back(srcPts[k]);
+						inlierDest.push_back(destPts[k]);
+					}
 				}
 
-				vector<Point3f> inlierObj;
-				vector<Point2f> inlierImg;
-				for (int idx : inliers) {
-					inlierObj.push_back(objPts[idx]);
-					inlierImg.push_back(inlierDest[idx]);
+				if (inlierSrc.size() >= 6) {
+
+					// drawing the box around the card 
+					std::vector<cv::Point2f> refCorners = {
+						{0.0f, 0.0f},
+						{static_cast<float>(imageWidth - 1), 0.0f},
+						{static_cast<float>(imageWidth - 1),
+						static_cast<float>(imageHeight - 1)},
+						{0.0f, static_cast<float>(imageHeight - 1)}
+					};
+
+					std::vector<cv::Point2f> camCorners;
+					cv::perspectiveTransform(refCorners, camCorners, H);
+
+					for (int i = 0; i < 4; ++i) {
+						cv::line(
+							frame,
+							camCorners[i],
+							camCorners[(i + 1) % 4],
+							cv::Scalar(0, 255, 255), // Yellow
+							5
+						);
+					}
+
+					// estimate the pose (rvec,tvec)
+					vector<Point3f> objPts;
+					for (const auto& p : inlierSrc) {
+						objPts.emplace_back(p.x * scaleX, p.y * scaleY, 0.0f);
+					}
+
+
+					//robustly finding 3D-2D inliers from the original matches
+					vector<int> inliers;
+					Mat rvec, tvec;
+					bool ok = solvePnPRansac(
+						objPts, inlierDest,
+						cameraMatrix, distCoeffs,
+						rvec, tvec,
+						false, 200, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE);
+
+					//refining on inliers only
+					if (!ok || inliers.size() < 20) {
+						imshow("Pose Estimation", frame);
+						if (waitKey(1) == 27) break;
+						continue;
+					}
+
+					vector<Point3f> inlierObj;
+					vector<Point2f> inlierImg;
+					for (int idx : inliers) {
+						inlierObj.push_back(objPts[idx]);
+						inlierImg.push_back(inlierDest[idx]);
+					}
+
+					solvePnP(inlierObj, inlierImg,
+						cameraMatrix, distCoeffs,
+						rvec, tvec,
+						true, SOLVEPNP_ITERATIVE);
+
+
+
+					//projecting 3d coordinate axis onto the target
+					vector<Point3f> axisPts = {
+						Point3f(0,0,0), //origo
+						Point3f(2,0,0),
+						Point3f(0,2,0),
+						Point3f(0,0,-2)
+					};
+
+					vector<Point2f> imgAxis;
+					projectPoints(axisPts, rvec, tvec, cameraMatrix, distCoeffs, imgAxis);
+
+
+					//And drawing the lines of the system onto the target
+					line(frame, imgAxis[0], imgAxis[1], Scalar(0, 0, 255), 3); //x
+					line(frame, imgAxis[0], imgAxis[2], Scalar(0, 255, 0), 3); //y
+					line(frame, imgAxis[0], imgAxis[3], Scalar(255, 0, 0), 3); //z
+
 				}
-
-				solvePnP(inlierObj, inlierImg,
-					cameraMatrix, distCoeffs,
-					rvec, tvec,
-					true, SOLVEPNP_ITERATIVE);
-
-
-
-				//projecting 3d coordinate axis onto the target
-				vector<Point3f> axisPts = {
-					Point3f(0,0,0), //origo
-					Point3f(2,0,0),
-					Point3f(0,2,0),
-					Point3f(0,0,-2)
-				};
-
-				vector<Point2f> imgAxis;
-				projectPoints(axisPts, rvec, tvec, cameraMatrix, distCoeffs, imgAxis);
-
-
-				//And drawing the lines of the system onto the target
-				line(frame, imgAxis[0], imgAxis[1], Scalar(0, 0, 255), 3); //x
-				line(frame, imgAxis[0], imgAxis[2], Scalar(0, 255, 0), 3); //y
-				line(frame, imgAxis[0], imgAxis[3], Scalar(255, 0, 0), 3); //z
-
 			}
-		}
-		imshow("Pose Estimation", frame);
 
+			imshow("Pose Estimation", frame);
+
+
+			
+		}
 
 		if (waitKey(1) == 27) {
 			break;
