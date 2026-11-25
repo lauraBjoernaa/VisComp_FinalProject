@@ -57,7 +57,6 @@ bool isGPressed = false;
 // Vertex Shader 
 const char* vertexShaderSource = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
-"layout (location = 1) in vec3 aColor;\n"
 "out vec3 ourColor;\n"
 "uniform mat4 projection;\n"
 "uniform mat4 view;\n"
@@ -65,7 +64,7 @@ const char* vertexShaderSource = "#version 330 core\n"
 "void main()\n"
 "{\n"
 "   gl_Position = projection * view * model * vec4(aPos, 1.0);\n"
-"   ourColor = aColor;\n"
+"   ourColor = vec3(1.0, 0.1, 0.2);\n"
 "}\0";
 
 // Fragment Shader - calculating the color output of your pixels (vec4 is the final color)
@@ -112,8 +111,6 @@ const char* fragmentShaderSourceTexture = "#version 330 core\n"
  *  Returns true if sucessful otherwise false.
  */
 bool initWindow(std::string windowName) {
-
-
     // Initialise GLFW
     if (!glfwInit())
     {
@@ -273,7 +270,7 @@ std::pair<unsigned int, unsigned int> initTexture() {
 }
 
 
-std::pair<unsigned int, unsigned int> initCubes() {
+std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices) {
     // VERTEX SHADER 
     // Compiling
     unsigned int vertexShader;
@@ -323,17 +320,6 @@ std::pair<unsigned int, unsigned int> initCubes() {
     glDeleteShader(fragmentShader);
 
 
-    // SET UP DATA
-    // vertex buffer object cordiantes - triangle 
-    //float vertices[] = {
-    //    // positions         // colors
-    //     0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.8f,   // bottom right
-    //    -0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,   // bottom left
-    //     0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f    // top 
-    //};
-
-
-
     // generate vertex buffor object 
     unsigned int VBO, VAO;
     glGenVertexArrays(1, &VAO);
@@ -342,6 +328,8 @@ std::pair<unsigned int, unsigned int> initCubes() {
     // binding VBO to VAO 
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(glm::vec3), &vertices[0], GL_STATIC_DRAW);
+
     // vertex data into buffer memory 
     // copy user-defined data into the currently bound buffer
 
@@ -349,11 +337,8 @@ std::pair<unsigned int, unsigned int> initCubes() {
 
     // Interpret the vertex data 
     //position
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);    
     glEnableVertexAttribArray(0);
-    //color 
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
 
     // Use the shader
     glUseProgram(shaderProgram);
@@ -371,9 +356,9 @@ std::pair<unsigned int, unsigned int> initCubes() {
  *  In this example it does not nothing but only clearing the screen
  *  In the next examples we will see how the rendering will be done here.
  */
-void renderLoop() {
+void renderLoop(vector<vec3> vertices) {
     // Initialize cube things 
-    auto cubeInfo = initCubes();
+    auto cubeInfo = initCubes(vertices);
     unsigned int shaderProgram = cubeInfo.first;
     unsigned int VAO = cubeInfo.second;
     glm::vec3 cubePositions[] = {
@@ -401,7 +386,7 @@ void renderLoop() {
     // Live background 
     VideoCapture camera;
     Mat frame;
-    camera.open(0);
+    camera.open(0); 
 
 
     // Check if the ESC key was pressed or the window was closed
@@ -475,7 +460,6 @@ void renderLoop() {
         glBindVertexArray(VAOT);
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
-
         // render triangle
         glEnable(GL_DEPTH_TEST); // making the cubes render in the correct way 
         glUseProgram(shaderProgram);
@@ -494,7 +478,7 @@ void renderLoop() {
             unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
             glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
 
-            glDrawArrays(GL_TRIANGLES, 0, 36);
+            glDrawArrays(GL_TRIANGLES, 0, vertices.size());
         }
 
 
@@ -522,7 +506,7 @@ void renderLoop() {
  */
 int main(void)
 {
-    /*
+    
     const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
     const float physicalHeight = 8.5f;
 
@@ -550,7 +534,7 @@ int main(void)
     else {
         cout << "FEATURES WORKED!" << endl;
     }
-    */
+    
     //Init a basic window
     bool windowInitSucess = initWindow("Part01");
     if (!windowInitSucess) {
@@ -580,13 +564,8 @@ int main(void)
 
     if (resOfObjLoad) { cout << "YAY it worked" << endl; }
 
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(glm::vec3), &vertices[0], GL_STATIC_DRAW);
-   
-
-
-
     // Do the actual rendering work
-    renderLoop();
+    renderLoop(vertices);
 
 
     // Close OpenGL window and terminate GLFW
