@@ -90,7 +90,10 @@ bool loadOBJ(const char *path, vector<vec3> &out_vertices, vector<vec2> &out_uvs
     for (unsigned int i = 0; i < vertexIndices.size(); i++)
     {
         unsigned int vertexIndex = vertexIndices[i];
+        unsigned int normalIndex = normalIndices[i];
         vec3 vertex = temp_vertices[vertexIndex - 1];
+        vec3 normals = temp_normals[normalIndex - 1];
+        out_normals.push_back(normals);
         out_vertices.push_back(vertex);
     }
     cout << "finished reading"<< path << endl;

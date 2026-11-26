@@ -57,23 +57,28 @@ bool isGPressed = false;
 // Vertex Shader 
 const char* vertexShaderSource = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
-"out vec3 ourColor;\n"
+"layout (location = 1) in vec3 aNormal;\n"
+"out vec3 Normal;\n"
 "uniform mat4 projection;\n"
 "uniform mat4 view;\n"
 "uniform mat4 model;\n"
 "void main()\n"
 "{\n"
 "   gl_Position = projection * view * model * vec4(aPos, 1.0);\n"
-"   ourColor = vec3(1.0, 0.1, 0.2);\n"
+"   Normal = mat3(transpose(inverse(model)))*aNormal;\n"
 "}\0";
 
 // Fragment Shader - calculating the color output of your pixels (vec4 is the final color)
 const char* fragmentShaderSource = "#version 330 core\n"
 "out vec4 FragColor;\n"
-"in vec3 ourColor;\n"
+"in vec3 Normal;\n"
 "void main()\n"
 "{\n"
-"  FragColor = vec4(ourColor, 1.0f);\n"
+"   vec3 lightDir = normalize(vec3(-1.0,-0.5,0.0));\n"
+"   vec3 norm = normalize(Normal);\n"
+"   float diff = max(dot(norm,lightDir), 0.2);\n"
+"   vec3 ourColor = vec3(1.0,0.0,0.0);\n"
+"   FragColor = vec4(diff*ourColor, 1.0f);\n"
 "}\0";
 
 
@@ -270,7 +275,7 @@ std::pair<unsigned int, unsigned int> initTexture() {
 }
 
 
-std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices) {
+std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices, vector<vec3> normals) {
     // VERTEX SHADER 
     // Compiling
     unsigned int vertexShader;
@@ -321,9 +326,10 @@ std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices) {
 
 
     // generate vertex buffor object 
-    unsigned int VBO, VAO;
+    unsigned int VBO, normalVBO, VAO;
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
+    glGenBuffers(1, &normalVBO);
 
     // binding VBO to VAO 
     glBindVertexArray(VAO);
@@ -334,11 +340,19 @@ std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices) {
     // copy user-defined data into the currently bound buffer
 
 
-
     // Interpret the vertex data 
     //position
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);    
     glEnableVertexAttribArray(0);
+
+
+    // Adding the normals
+    glBindBuffer(GL_ARRAY_BUFFER, normalVBO);
+    glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(glm::vec3), &normals[0], GL_STATIC_DRAW);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+    glEnableVertexAttribArray(1);
+
 
     // Use the shader
     glUseProgram(shaderProgram);
@@ -356,9 +370,9 @@ std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices) {
  *  In this example it does not nothing but only clearing the screen
  *  In the next examples we will see how the rendering will be done here.
  */
-void renderLoop(vector<vec3> vertices) {
+void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
     // Initialize cube things 
-    auto cubeInfo = initCubes(vertices);
+    auto cubeInfo = initCubes(vertices, normals);
     unsigned int shaderProgram = cubeInfo.first;
     unsigned int VAO = cubeInfo.second;
     glm::vec3 cubePositions[] = {
@@ -565,7 +579,7 @@ int main(void)
     if (resOfObjLoad) { cout << "YAY it worked" << endl; }
 
     // Do the actual rendering work
-    renderLoop(vertices);
+    renderLoop(vertices, normals);
 
 
     // Close OpenGL window and terminate GLFW
