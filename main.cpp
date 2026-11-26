@@ -399,36 +399,50 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
     const char *dinoPathChar = dinoPath.c_str();
     GLuint texture = loadTexture(dinoPathChar);
 
+    //Initializing the tracker
+    TrackerData tracker;
+    if (!initFeatures(tracker)) {
+        std::cerr << "Failed to initialize feature tracker!" << std::endl;
+        return;
+    }
+
+    const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
+    const float physicalHeight = 8.5f;
+
+    // Calibrating the camera 
+    Mat cameraMatrix = Mat::eye(3, 3, CV_64F); //The intrinsic matrix K
+    Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
+    bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
+
+    if (!calibration) {
+        cout << "Calibration of camera failed!" << endl;
+        return;
+    }
+    else {
+        cout << "CALIBRATION SUCCESSFUL" << endl;
+    }
+
     // Live background 
     VideoCapture camera;
     Mat frame;
     camera.open(0); 
 
 
+
+
     // Check if the ESC key was pressed or the window was closed
     while (glfwGetKey(window, GLFW_KEY_ESCAPE) != GLFW_PRESS && glfwWindowShouldClose(window) == 0) {
-        const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
-        const float physicalHeight = 8.5f;
-
-        // Calibrating the camera 
-        Mat cameraMatrix = Mat::eye(3, 3, CV_64F); //The intrinsic matrix K
-        Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
-        bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
-
-        if (!calibration) {
-            cout << "Calibration of camera failed!" << endl;
-            break;
-        }
-        else {
-            cout << "CALIBRATION SUCCESSFUL" << endl;
-        }
         camera >> frame;
+        if (frame.empty()) {
+            glfwPollEvents();
+            continue;
+        }
+
         // Feature detection, description, then matching and tracking
-        bool feat = features(physicalWidth, physicalHeight, &frame);
+        bool feat = featureMatcher(frame, physicalWidth, physicalHeight, tracker);
 
         if (!feat) {
             cout << "No features!" << endl;
-            break;
         }
         else {
             cout << "FEATURES WORKED!" << endl;
@@ -535,8 +549,7 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
 int main(void)
 {
     //Init a basic window
-    bool windowInitSucess = initWindow("Part01");
-    if (!windowInitSucess) {
+    if (!initWindow("magic card")){
         return -1;
     }
 
