@@ -74,7 +74,7 @@ const char* fragmentShaderSource = "#version 330 core\n"
 "in vec3 Normal;\n"
 "void main()\n"
 "{\n"
-"   vec3 lightDir = normalize(vec3(-1.0,-0.5,0.0));\n"
+"   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
 "   vec3 norm = normalize(Normal);\n"
 "   float diff = max(dot(norm,lightDir), 0.2);\n"
 "   vec3 ourColor = vec3(1.0,0.0,0.0);\n"
@@ -275,7 +275,7 @@ std::pair<unsigned int, unsigned int> initTexture() {
 }
 
 
-std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices, vector<vec3> normals) {
+std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<vec3> normals) {
     // VERTEX SHADER 
     // Compiling
     unsigned int vertexShader;
@@ -371,8 +371,10 @@ std::pair<unsigned int, unsigned int> initCubes(vector<vec3> vertices, vector<ve
  *  In the next examples we will see how the rendering will be done here.
  */
 void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
+
+
     // Initialize cube things 
-    auto cubeInfo = initCubes(vertices, normals);
+    auto cubeInfo = initFigures(vertices, normals);
     unsigned int shaderProgram = cubeInfo.first;
     unsigned int VAO = cubeInfo.second;
     glm::vec3 cubePositions[] = {
@@ -405,6 +407,34 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
 
     // Check if the ESC key was pressed or the window was closed
     while (glfwGetKey(window, GLFW_KEY_ESCAPE) != GLFW_PRESS && glfwWindowShouldClose(window) == 0) {
+        const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
+        const float physicalHeight = 8.5f;
+
+        // Calibrating the camera 
+        Mat cameraMatrix = Mat::eye(3, 3, CV_64F); //The intrinsic matrix K
+        Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
+        bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
+
+        if (!calibration) {
+            cout << "Calibration of camera failed!" << endl;
+            break;
+        }
+        else {
+            cout << "CALIBRATION SUCCESSFUL" << endl;
+        }
+        camera >> frame;
+        // Feature detection, description, then matching and tracking
+        bool feat = features(physicalWidth, physicalHeight, &frame);
+
+        if (!feat) {
+            cout << "No features!" << endl;
+            break;
+        }
+        else {
+            cout << "FEATURES WORKED!" << endl;
+        }
+    
+
         //Clear the color 
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
         // Clear the screen.
@@ -412,11 +442,8 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
 
 
         // camera/view transformation
-        const float radius = 10.0f;
-        float camX = sin(glfwGetTime()) * radius;
-        float camZ = cos(glfwGetTime()) * radius;
         glm::mat4 view;
-        view = glm::lookAt(glm::vec3(camX, 0.0, camZ), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 1.0, 0.0));
+        view = glm::lookAt(glm::vec3(0.0, 0.0, 10.0), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 1.0, 0.0));
         unsigned int viewMatrix = glGetUniformLocation(shaderProgram, "view");
         glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
 
@@ -430,7 +457,8 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
 
         // 3D - model
         glm::mat4 model = glm::mat4(1.0f);
-        model = glm::rotate(model, (float)glfwGetTime() * glm::radians(50.0f), glm::vec3(0.5f, 1.0f, 0.0f));
+        // the way the heart is rotated toward the screen 
+        model = glm::rotate(model, glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
         // 3D - modeLoc
         unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
         glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
@@ -450,7 +478,6 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
         }
 
         // render background (texture)
-        camera >> frame;
         if (!frame.empty()) {
             // OpenCV camera frames are BGR and start at the top-left. - from Stefanie
             flip(frame, frame, -1);
@@ -479,21 +506,8 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
         glUseProgram(shaderProgram);
         glBindVertexArray(VAO);
         // if you only want 1 cube, use this and remove "10 cubes rotating"
-        //glDrawArrays(GL_TRIANGLES, 0, 36);
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size());
 
-        // 10 cubes rotating 
-        for (unsigned int i = 0; i < 10; i++)
-        {
-            glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, cubePositions[i]); //placing them 
-
-            float angle = 20.0f * i;
-            model = glm::rotate(model, (float)glfwGetTime() * glm::radians(50.0f), glm::vec3(1.0f, 0.3f, 0.5f));
-            unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
-            glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-
-            glDrawArrays(GL_TRIANGLES, 0, vertices.size());
-        }
 
 
         //change window size dynamically - TODO
@@ -520,35 +534,6 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
  */
 int main(void)
 {
-    
-    const float physicalWidth = 5.5f; //cm, for example 7.8f = 7.8 cm 
-    const float physicalHeight = 8.5f;
-
-
-    // Calibrating the camera 
-    Mat cameraMatrix = Mat::eye(3, 3, CV_64F); //The intrinsic matrix K
-    Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
-    bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
-
-    if (!calibration) {
-        cout << "Calibration of camera failed!" << endl;
-        return -1;
-    }
-    else {
-        cout << "CALIBRATION SUCCESSFUL" << endl;
-    }
-
-    // Feature detection, description, then matching and tracking
-    bool feat = features(physicalWidth, physicalHeight);
-
-    if (!feat) {
-        cout << "No features!" << endl;
-        return -1;
-    }
-    else {
-        cout << "FEATURES WORKED!" << endl;
-    }
-    
     //Init a basic window
     bool windowInitSucess = initWindow("Part01");
     if (!windowInitSucess) {
