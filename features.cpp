@@ -96,10 +96,11 @@ bool initFeatures(TrackerData& tracker) {
 	return !tracker.cardDesc.empty();
 }
 
-bool featureMatcher(Mat& frame, const float physicalHeight, const float physicalWidth, TrackerData& tracker) {
+int featureMatcher(Mat& frame, const float physicalHeight, const float physicalWidth, vector<Mat> &out_rvec, vector<Mat> &out_tvec, TrackerData& tracker) {
+	int detectedCount = 0
 	if (frame.empty()) {
 		cout << "frame empty in feature matcher ono" << endl;
-		return false;
+		return detectedCount;
 	}
 	Mat grayFrame;
 	//Starts the camera feed loop
@@ -111,7 +112,7 @@ bool featureMatcher(Mat& frame, const float physicalHeight, const float physical
 	vector<KeyPoint> frameKps;
 	Mat frameDesc;
 	tracker.sift->detectAndCompute(grayFrame, noArray(), frameKps, frameDesc);
-	if (frameDesc.rows < 2) return false;
+	if (frameDesc.rows < 2) return detectedCount;
 
 	for (int i = 0; i < tracker.cardDesc.size(); i++) {
 		if (tracker.cardDesc[i].rows < 2) continue;
@@ -207,6 +208,11 @@ bool featureMatcher(Mat& frame, const float physicalHeight, const float physical
 			tracker.cameraMatrix, tracker.distCoeffs,
 			rvec, tvec,
 			true, SOLVEPNP_ITERATIVE);
+		//cout << "rvec: \n" << rvec << endl;
+		//cout << "tvec: \n" << tvec << endl;
+		out_rvec.push_back(rvec);
+		out_tvec.push_back(tvec);
+		detectedCount++;
 	}
-	return true;
+	return detectedCount;
 }

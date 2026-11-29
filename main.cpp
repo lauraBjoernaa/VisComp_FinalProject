@@ -439,15 +439,9 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
         }
 
         // Feature detection, description, then matching and tracking
-        bool feat = featureMatcher(frame, physicalWidth, physicalHeight, tracker);
+        int detectFound = featureMatcher(frame, physicalWidth, physicalHeight, tracker);
 
-        if (!feat) {
-            cout << "No features!" << endl;
-        }
-        else {
-            cout << "FEATURES WORKED!" << endl;
-        }
-    
+        cout << "Found " << detectFound << " card(s)." << endl;
 
         //Clear the color 
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
