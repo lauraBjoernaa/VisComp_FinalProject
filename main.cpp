@@ -360,6 +360,29 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
     return { shaderProgram, VAO };
 }
 
+glm::mat4 projectionFromCameraMatrix(const Mat& cameraMatrix, float width, float height, float nearPlane, float farPlane) {
+	Mat k; // the intrinsic camera matrix
+	cameraMatrix.convertTo(k, CV_32F);
+
+	float fx = k.at<float>(0, 0);
+	float fy = k.at<float>(1, 1);
+	float cx = k.at<float>(0, 2);
+	float cy = k.at<float>(1, 2);
+
+    glm::mat4 projection(0.0f);
+    projection[0][0] = 2.0f * fx / width;
+    projection[1][1] = 2.0f * fy / height;
+    projection[2][0] = (2.0f * cx / width)- 1.0f;
+	projection[2][1] = (2.0f * cy / height) - 1.0f;
+    projection[2][2] = -(farPlane + nearPlane) / (farPlane - nearPlane);
+	projection[2][3] = -1.0f;
+	projection[3][2] = -(2.0f * farPlane * nearPlane) / (farPlane - nearPlane);
+
+    return projection;
+}
+
+
+
 
 
 
@@ -438,8 +461,10 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
             continue;
         }
 
+
         // Feature detection, description, then matching and tracking
-        int detectFound = featureMatcher(frame, physicalWidth, physicalHeight, tracker);
+        vector<Mat> rvec, tvec;
+        int detectFound = featureMatcher(frame, physicalWidth, physicalHeight, rvec, tvec, tracker);
 
         cout << "Found " << detectFound << " card(s)." << endl;
 
@@ -447,30 +472,6 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
         // Clear the screen.
         glClear(GL_COLOR_BUFFER_BIT);
-
-
-        // camera/view transformation
-        glm::mat4 view;
-        view = glm::lookAt(glm::vec3(0.0, 0.0, 10.0), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 1.0, 0.0));
-        unsigned int viewMatrix = glGetUniformLocation(shaderProgram, "view");
-        glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
-
-        // 3D - projection
-        glm::mat4 projection;
-        projection = glm::perspective(glm::radians(45.0f), 1024.0f / 768.0f, 0.1f, 100.0f);
-        // 3D - modeLoc
-        unsigned int projectionLoc = glGetUniformLocation(shaderProgram, "projection");
-        glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-
-
-        // 3D - model
-        glm::mat4 model = glm::mat4(1.0f);
-        // the way the heart is rotated toward the screen 
-        model = glm::rotate(model, glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-        // 3D - modeLoc
-        unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -509,14 +510,64 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
         glBindVertexArray(VAOT);
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
-        // render triangle
-        glEnable(GL_DEPTH_TEST); // making the cubes render in the correct way 
-        glUseProgram(shaderProgram);
-        glBindVertexArray(VAO);
-        // if you only want 1 cube, use this and remove "10 cubes rotating"
-        glDrawArrays(GL_TRIANGLES, 0, vertices.size());
+        // render figures
+        if (detectFound > 0) {
+            glEnable(GL_DEPTH_TEST); // making the cubes render in the correct way 
+            glUseProgram(shaderProgram);
+            glBindVertexArray(VAO);
+
+            // camera/view transformation
+            glm::mat4 view;
+            view = glm::mat4(1.0f);
+            unsigned int viewMatrix = glGetUniformLocation(shaderProgram, "view");
+            glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
+
+            // 3D - projection
+            glm::mat4 projection;
+            projection = projectionFromCameraMatrix(
+                tracker.cameraMatrix,
+                static_cast<float>(frame.cols),
+                static_cast<float>(frame.rows),
+                0.1f, 1000.0f
+            );            
+            unsigned int projectionLoc = glGetUniformLocation(shaderProgram, "projection");
+            glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
 
 
+            // 3D - model
+            unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
+            
+            for (int i = 0; i < detectFound; ++i) {
+				// translating the figure onto the detected card
+                // flipping y and z cause openGL is silly like that
+                glm::vec3 position(
+                    tvec[i].at<double>(0),
+                    -tvec[i].at<double>(1),
+                    -tvec[i].at<double>(2)
+                );
+
+                //Get rotated idot
+                cv::Vec3d rot(rvec[i]);
+                float angle = (float)norm(rot);
+                glm::vec3 axis(angle > 0.0f
+                    ? glm::normalize(glm::vec3(-rot[0], rot[1], rot[2]))
+					: glm::vec3(1.0f, 0.0f, 0.0f));
+
+                // mimrroring cause yeah...
+                glm::mat4 model = glm::scale(glm::mat4(1.0f), glm::vec3(-1.0f, 1.0f, 1.0f));
+
+                //placement on the card
+				model = glm::translate(model, position); 
+                model = glm::rotate(model, angle, axis);
+
+                model = glm::translate(model, glm::vec3(physicalWidth * 0.5f, -physicalHeight * 0.5f, 0.0f));
+                model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+
+                glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+                glDrawArrays(GL_TRIANGLES, 0, vertices.size());
+
+            }
+        }
 
         //change window size dynamically - TODO
 

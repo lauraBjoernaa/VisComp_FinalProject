@@ -96,8 +96,8 @@ bool initFeatures(TrackerData& tracker) {
 	return !tracker.cardDesc.empty();
 }
 
-int featureMatcher(Mat& frame, const float physicalHeight, const float physicalWidth, vector<Mat> &out_rvec, vector<Mat> &out_tvec, TrackerData& tracker) {
-	int detectedCount = 0
+int featureMatcher(Mat& frame, const float physicalWidth, const float physicalHeight, vector<Mat> &out_rvec, vector<Mat> &out_tvec, TrackerData& tracker) {
+	int detectedCount = 0;
 	if (frame.empty()) {
 		cout << "frame empty in feature matcher ono" << endl;
 		return detectedCount;
