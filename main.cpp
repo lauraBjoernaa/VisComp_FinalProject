@@ -54,7 +54,8 @@ using namespace std;
 bool grayscale;
 bool isGPressed = false;
 
-// Vertex Shader 
+// These two are for the figures 
+// Vertex Shader Cards
 const char* vertexShaderSource = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
 "layout (location = 1) in vec3 aNormal;\n"
@@ -68,7 +69,7 @@ const char* vertexShaderSource = "#version 330 core\n"
 "   Normal = mat3(transpose(inverse(model)))*aNormal;\n"
 "}\0";
 
-// Fragment Shader - calculating the color output of your pixels (vec4 is the final color)
+// Fragment Shader - calculating the color output of your pixels (vec4 is the final color) red heart
 const char* fragmentShaderSource = "#version 330 core\n"
 "out vec4 FragColor;\n"
 "in vec3 Normal;\n"
@@ -82,7 +83,7 @@ const char* fragmentShaderSource = "#version 330 core\n"
 "}\0";
 
 
-
+// These two are for the background image (window)
 // Vertex Shader - for texture
 const char* vertexShaderSourceTexture = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
@@ -209,10 +210,10 @@ std::pair<unsigned int, unsigned int> initTexture() {
 
     // FRAGMENT SHADER 
     // Compiling
-    unsigned int fragmentShaderT;
-    fragmentShaderT = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShaderT, 1, &fragmentShaderSourceTexture, NULL);
-    glCompileShader(fragmentShaderT);
+    unsigned int fragmentShaderRed;
+    fragmentShaderRed = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fragmentShaderRed, 1, &fragmentShaderSourceTexture, NULL);
+    glCompileShader(fragmentShaderRed);
 
 
     // LINK SHADERS 
@@ -221,7 +222,7 @@ std::pair<unsigned int, unsigned int> initTexture() {
 
     // Attaching the shaders 
     glAttachShader(shaderProgramT, vertexShaderT);
-    glAttachShader(shaderProgramT, fragmentShaderT);
+    glAttachShader(shaderProgramT, fragmentShaderRed);
     glLinkProgram(shaderProgramT);
 
     //Check if we were succesful in linking 
@@ -238,7 +239,7 @@ std::pair<unsigned int, unsigned int> initTexture() {
 
     // Deleting the no longer used shaders 
     glDeleteShader(vertexShaderT);
-    glDeleteShader(fragmentShaderT);
+    glDeleteShader(fragmentShaderRed);
 
 
     float textures_cap_frame[] = {
@@ -360,6 +361,7 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
     return { shaderProgram, VAO };
 }
 
+// Projecting the figure on top of the cards 
 glm::mat4 projectionFromCameraMatrix(const Mat& cameraMatrix, float width, float height, float nearPlane, float farPlane) {
 	Mat k; // the intrinsic camera matrix
 	cameraMatrix.convertTo(k, CV_32F);
@@ -393,26 +395,14 @@ glm::mat4 projectionFromCameraMatrix(const Mat& cameraMatrix, float width, float
  *  In this example it does not nothing but only clearing the screen
  *  In the next examples we will see how the rendering will be done here.
  */
-void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
+void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
 
 
-    // Initialize cube things 
-    auto cubeInfo = initFigures(vertices, normals);
-    unsigned int shaderProgram = cubeInfo.first;
-    unsigned int VAO = cubeInfo.second;
-    glm::vec3 cubePositions[] = {
-        glm::vec3(0.0f,  0.0f,  0.0f),
-        glm::vec3(2.0f,  5.0f, -15.0f),
-        glm::vec3(-1.5f, -2.2f, -2.5f),
-        glm::vec3(-3.8f, -2.0f, -12.3f),
-        glm::vec3(2.4f, -0.4f, -3.5f),
-        glm::vec3(-1.7f,  3.0f, -7.5f),
-        glm::vec3(1.3f, -2.0f, -2.5f),
-        glm::vec3(1.5f,  2.0f, -2.5f),
-        glm::vec3(1.5f,  0.2f, -1.5f),
-        glm::vec3(-1.3f,  1.0f, -1.5f)
-    };
-
+    // Initialize figure things 
+    auto figureInfo = initFigures(vertices[2], normals[2]);
+    unsigned int shaderProgram = figureInfo.first;
+    unsigned int VAO = figureInfo.second;
+   
     // Initialize texture things 
     auto textureInfo = initTexture();
     unsigned int shaderProgramT = textureInfo.first;
@@ -449,8 +439,6 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
     VideoCapture camera;
     Mat frame;
     camera.open(0); 
-
-
 
 
     // Check if the ESC key was pressed or the window was closed
@@ -536,6 +524,9 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
 
             // 3D - model
             unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
+
+            
+
             
             for (int i = 0; i < detectFound; ++i) {
 				// translating the figure onto the detected card
@@ -560,7 +551,8 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
 				model = glm::translate(model, position); 
                 model = glm::rotate(model, angle, axis);
 
-                model = glm::translate(model, glm::vec3(physicalWidth * 0.5f, -physicalHeight * 0.5f, 0.0f));
+                vec3 card_center = vec3(physicalWidth * 0.5f, -physicalHeight * 0.5f, 0.0f);
+                model = glm::translate(model, card_center);
                 model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
                 glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
@@ -569,8 +561,7 @@ void renderLoop(vector<vec3> vertices, vector<vec3> normals) {
             }
         }
 
-        //change window size dynamically - TODO
-
+        
         int width, height;
         glfwGetWindowSize(window, &width, &height);
         glfwSetWindowSize(window, width, height);
@@ -611,18 +602,37 @@ int main(void)
     // Dark blue background
     glClearColor(0.0f, 0.0f, 0.4f, 0.0f);
 
-    // Read our .obj file and load a 3D object 
-    vector<glm::vec3> vertices;
-    vector<glm::vec2> uvs;
-    vector<glm::vec3> normals; // won't be used at the moment 
-    string objPath = string(PROJECT_DIR) + "/Figures/Heart.obj";
-    const char *objPathChar = objPath.c_str();
-    bool resOfObjLoad = loadOBJ(objPathChar, vertices, uvs, normals);
+    // Read our .obj file and load a 3D object
+   
 
-    if (resOfObjLoad) { cout << "YAY it worked" << endl; }
+    
+    //  loading all four figures
+    filesystem::path projectPath(PROJECT_DIR);
+    filesystem::path figurePath = projectPath / "Figures";
+    vector<String> figures;
+    glob((figurePath / "*.obj").string(), figures);
+
+    int i = 0;
+    vector<vector<glm::vec3>> all_vertices;
+    vector<vector<glm::vec3>> all_normals; 
+    vector<vector<glm::vec2>> all_uvs;
+	for (const auto& fig : figures) {
+        vector<glm::vec3> vertices;
+        vector<glm::vec3> normals; 
+        vector<glm::vec2> uvs;
+        cout << "Processing figure: " << fig << endl;
+        const char *figPathChar = fig.c_str();
+        bool resOfObjLoad = loadOBJ(figPathChar, vertices, uvs, normals);
+        i++;
+        cout << "pushing into all vertices" << endl;
+        all_vertices.push_back(vertices);
+        all_normals.push_back(normals);
+        all_uvs.push_back(uvs);
+        if (resOfObjLoad) { cout << "YAY it worked for:" << fig << endl; }
+    }
 
     // Do the actual rendering work
-    renderLoop(vertices, normals);
+    renderLoop(all_vertices, all_normals);
 
 
     // Close OpenGL window and terminate GLFW

@@ -22,6 +22,8 @@ using namespace glm;
 using namespace cv;
 using namespace std;
 
+
+// Implemened using guide 
 bool loadOBJ(const char *path, vector<vec3> &out_vertices, vector<vec2> &out_uvs, vector<vec3> &out_normals)
 {
 
@@ -31,7 +33,7 @@ bool loadOBJ(const char *path, vector<vec3> &out_vertices, vector<vec2> &out_uvs
     vector<vec3> temp_normals;
 
     // loading the Obj file
-    FILE *file = fopen(path, "r"); // Note to self: Maybe we can't directly convert to char, but we'll see....
+    FILE *file = fopen(path, "r"); 
 
     if (file == NULL)
     {
@@ -52,24 +54,28 @@ bool loadOBJ(const char *path, vector<vec3> &out_vertices, vector<vec2> &out_uvs
         // yoink the vertices
         if (strcmp(lineHeader, "v") == 0)
         {
+            cout << "loading vertex" << endl;
             vec3 vertex;
             fscanf(file, "%f %f %f\n", &vertex.x, &vertex.y, &vertex.z);
             temp_vertices.push_back(vertex);
         }
         else if (strcmp(lineHeader, "vt") == 0)
         {
+            cout << "loading uv" << endl;
             vec2 uv;
             fscanf(file, "%f %f\n", &uv.x, &uv.y);
             temp_uvs.push_back(uv);
         }
         else if (strcmp(lineHeader, "vn") == 0)
         {
+            cout << "loading normal" << endl;
             vec3 normal;
             fscanf(file, "%f %f %f\n", &normal.x, &normal.y, &normal.z);
             temp_normals.push_back(normal);
         }
         else if (strcmp(lineHeader, "f") == 0)
         {
+            cout << "loading fragments" << endl;
             // And now for the big boy.... *fragments*
             string vertex1, vertex2, vertex3;
             unsigned int vertexIndex[3], uvIndex[3], normalIndex[3];
@@ -89,6 +95,8 @@ bool loadOBJ(const char *path, vector<vec3> &out_vertices, vector<vec2> &out_uvs
     }
     for (unsigned int i = 0; i < vertexIndices.size(); i++)
     {
+        cout << "push back" << endl;
+
         unsigned int vertexIndex = vertexIndices[i];
         unsigned int normalIndex = normalIndices[i];
         vec3 vertex = temp_vertices[vertexIndex - 1];

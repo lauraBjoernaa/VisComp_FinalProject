@@ -33,9 +33,12 @@ struct TrackerData {
 	std::vector<cv::Size> cardSizes;
 };
 
-
+/* At initialization (which we perform once), we take each reference image, 
+detect the contours and store the centers (x,y) of each contour
+Later at runtime, we recognize the card, estimate the pose and render 3D suits are stored (x,y) positions
+*/
 bool initFeatures(TrackerData& tracker) {
-	//Loads the target image for the tracking -----------------------------------------------------------------------
+	//Loads the target images/cards for the tracking -----------------------------------------------------------------------
 	string yamlPath = string(PROJECT_DIR) + "/calibration/camera.yaml";
 	FileStorage calibrationFile(yamlPath, FileStorage::READ);
 	if (!calibrationFile.isOpened())
@@ -85,6 +88,8 @@ bool initFeatures(TrackerData& tracker) {
 			return false;
 		}
 
+		// --- DRAW CONTOURS OF SHAPES IN CARDS
+
 		//we use sift to find the features in the target image
 		vector<KeyPoint> keypoints;
 		Mat descriptors;
@@ -92,6 +97,44 @@ bool initFeatures(TrackerData& tracker) {
 		tracker.cardkps.push_back(keypoints);
 		tracker.cardDesc.push_back(descriptors);
 		tracker.cardSizes.push_back(targetImg.size());
+
+		// ---- Image BoW: Detect the shapes/contours of the figures ----
+        Mat contourImg = imread(img, IMREAD_COLOR);
+		Mat binary;
+
+		// we invert the threshold, because findContours expects a dark background and light foreground objects
+		vector<vector<Point>> contours_output;
+		threshold(targetImg, binary, 127, 255, THRESH_BINARY_INV); 
+
+        findContours(binary, contours_output, RETR_LIST, CHAIN_APPROX_SIMPLE); // RETR_EXTERNAL (creates hierarchy if there are nested figures in figures)
+		double MaxAreaContour = 500000.0;
+		double MinAreaContour = 14000.0;
+		for(int i=0; i < contours_output.size(); i++){
+			double areaContour = cv::contourArea(contours_output[i]);
+			cout << "Contour" << i << ": " << areaContour << endl;
+			Rect bounds = boundingRect(contours_output[i]);
+			bool isBorder = bounds.width > 0.9 * targetImg.cols || bounds.height > 0.9 * targetImg.rows;
+			if(areaContour< MaxAreaContour && areaContour > MinAreaContour && !isBorder)
+				drawContours(contourImg, 
+							contours_output, 
+							i, 
+							cv::Scalar(0,0,255), 
+							5, // thickness
+							LINE_8, 
+							cv::noArray(), 
+							1, // max level
+							cv::Point(0,0)
+						);
+			
+		}
+
+		//drawContours(contourImg, contours_output, -1, Scalar(255,0,0), 3);
+
+		imshow("Original", targetImg);
+		imshow("Binary", binary);
+		imshow("Contours", contourImg);
+
+		waitKey(0);
 	}
 	return !tracker.cardDesc.empty();
 }
@@ -184,18 +227,19 @@ int featureMatcher(Mat& frame, const float physicalWidth, const float physicalHe
 			{0.0f, imageHeight - 1}
 		};
 
-		std::vector<cv::Point2f> camCorners;
-		cv::perspectiveTransform(refCorners, camCorners, H);
+		std::vector<cv::Point2f> cardCorners;
+		cv::perspectiveTransform(refCorners, cardCorners, H);
 
 		for (int j = 0; j < 4; ++j) {
 			cv::line(
 				frame,
-				camCorners[j],
-				camCorners[(j + 1) % 4],
+				cardCorners[j],
+				cardCorners[(j + 1) % 4],
 				cv::Scalar(0, 255, 255), // Yellow
 				5
 			);
 		}
+
 
 		vector<Point3f> inlierObj;
 		vector<Point2f> inlierImg;
