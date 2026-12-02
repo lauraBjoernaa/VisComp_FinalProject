@@ -9,6 +9,7 @@
 #include <iostream> //std::
 #include <opencv2/calib3d.hpp> //calibrate camera 
 #include <filesystem>
+//#include <types.hpp> //Using for moments
 
  /*
   *Include OpenCV
@@ -31,6 +32,7 @@ struct TrackerData {
 	vector<vector<KeyPoint>> cardkps;
 	vector<Mat> cardDesc;
 	std::vector<cv::Size> cardSizes;
+	vector<vector<int>> contourCenters;
 };
 
 /* At initialization (which we perform once), we take each reference image, 
@@ -114,19 +116,32 @@ bool initFeatures(TrackerData& tracker) {
 			cout << "Contour" << i << ": " << areaContour << endl;
 			Rect bounds = boundingRect(contours_output[i]);
 			bool isBorder = bounds.width > 0.9 * targetImg.cols || bounds.height > 0.9 * targetImg.rows;
-			if(areaContour< MaxAreaContour && areaContour > MinAreaContour && !isBorder)
+			if(areaContour< MaxAreaContour && areaContour > MinAreaContour && !isBorder){
+				
+				//Finding the center of the contours \o/
+				Moments M = moments(contours_output[i]);
+				int cx, cy;
+				if(M.m00 != 0){
+					cx = M.m10/M.m00;
+					cy = M.m01/M.m00;
+					tracker.contourCenters.push_back({cx, cy});
+					Point center_point = Point(cx, cy);
+					cv::circle(contourImg, center_point, 10, cv::Scalar(0,0,255), -1);
+				}
+					
 				drawContours(contourImg, 
-							contours_output, 
-							i, 
-							cv::Scalar(0,0,255), 
-							5, // thickness
-							LINE_8, 
-							cv::noArray(), 
-							1, // max level
-							cv::Point(0,0)
-						);
-			
-		}
+					contours_output, 
+					i, 
+					cv::Scalar(0,0,255), 
+					5, // thickness
+					LINE_8, 
+					cv::noArray(), 
+					1, // max level
+					cv::Point(0,0)
+				);
+
+			}
+		} // at this point we've drawn the contours around the figures in the middle of the cards and we calculated the center and save those in the struct
 
 		//drawContours(contourImg, contours_output, -1, Scalar(255,0,0), 3);
 
