@@ -32,7 +32,7 @@ struct TrackerData {
 	vector<vector<KeyPoint>> cardkps;
 	vector<Mat> cardDesc;
 	std::vector<cv::Size> cardSizes;
-	vector<vector<Point2f>> allContourCenters;
+	vector<vector<int>> contourCenters;
 };
 
 /* At initialization (which we perform once), we take each reference image, 
@@ -108,14 +108,12 @@ bool initFeatures(TrackerData& tracker) {
 		vector<vector<Point>> contours_output;
 		threshold(targetImg, binary, 127, 255, THRESH_BINARY_INV); 
 
-		vector<Point2f> contourCenters;
-
         findContours(binary, contours_output, RETR_LIST, CHAIN_APPROX_SIMPLE); // RETR_EXTERNAL (creates hierarchy if there are nested figures in figures)
 		double MaxAreaContour = 500000.0;
 		double MinAreaContour = 14000.0;
 		for(int i=0; i < contours_output.size(); i++){
-			//Checking if the contour is found within the area of the symbols, to avoid the boarder and numbers etc
 			double areaContour = cv::contourArea(contours_output[i]);
+			cout << "Contour" << i << ": " << areaContour << endl;
 			Rect bounds = boundingRect(contours_output[i]);
 			bool isBorder = bounds.width > 0.9 * targetImg.cols || bounds.height > 0.9 * targetImg.rows;
 			if(areaContour< MaxAreaContour && areaContour > MinAreaContour && !isBorder){
@@ -123,18 +121,14 @@ bool initFeatures(TrackerData& tracker) {
 				//Finding the center of the contours \o/
 				Moments M = moments(contours_output[i]);
 				int cx, cy;
-				// if the contour is valid, we calculate the center and draw a circle on it
 				if(M.m00 != 0){
 					cx = M.m10/M.m00;
 					cy = M.m01/M.m00;
-					//saving it to the cards list of contour centers
-					contourCenters.emplace_back(cx, cy); //since they are int, we use emplace_back cause it expects a float
+					tracker.contourCenters.push_back({cx, cy});
 					Point center_point = Point(cx, cy);
-					// drawing the center
-					circle(contourImg, center_point, 10, cv::Scalar(0,0,255), -1);
+					cv::circle(contourImg, center_point, 10, cv::Scalar(0,0,255), -1);
 				}
-				
-				//draws the contours onto the reference image
+					
 				drawContours(contourImg, 
 					contours_output, 
 					i, 
@@ -147,16 +141,12 @@ bool initFeatures(TrackerData& tracker) {
 				);
 
 			}
-		} 
-		cout << "Contour centers for " << img << ": " << contourCenters.size() << endl;
-		//saves the contour centers for the card into the struct, so we can iterate through the cards.
-		tracker.allContourCenters.push_back(contourCenters);
-		// at this point we've drawn the contours around the figures in the middle of the cards and we calculated the center and save those in the struct
+		} // at this point we've drawn the contours around the figures in the middle of the cards and we calculated the center and save those in the struct
 
 		//drawContours(contourImg, contours_output, -1, Scalar(255,0,0), 3);
 
-		//imshow("Original", targetImg);
-		//imshow("Binary", binary);
+		imshow("Original", targetImg);
+		imshow("Binary", binary);
 		imshow("Contours", contourImg);
 
 		waitKey(0);
