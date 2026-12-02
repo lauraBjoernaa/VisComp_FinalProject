@@ -399,7 +399,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
 
 
     // Initialize figure things 
-    int i = 1;
+    int i = 2;
     auto figureInfo = initFigures(vertices[i], normals[i]);
     unsigned int shaderProgram = figureInfo.first;
     unsigned int VAO = figureInfo.second;
@@ -562,7 +562,6 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
             }
         }
 
-        // this is a test commit and push
         int width, height;
         glfwGetWindowSize(window, &width, &height);
         glfwSetWindowSize(window, width, height);
