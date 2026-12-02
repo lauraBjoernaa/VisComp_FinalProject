@@ -399,7 +399,8 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
 
 
     // Initialize figure things 
-    auto figureInfo = initFigures(vertices[2], normals[2]);
+    int i = 1;
+    auto figureInfo = initFigures(vertices[i], normals[i]);
     unsigned int shaderProgram = figureInfo.first;
     unsigned int VAO = figureInfo.second;
    
@@ -556,7 +557,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
                 model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
                 glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-                glDrawArrays(GL_TRIANGLES, 0, vertices.size());
+                glDrawArrays(GL_TRIANGLES, 0, vertices[i].size());
 
             }
         }
