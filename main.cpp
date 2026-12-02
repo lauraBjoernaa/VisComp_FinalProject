@@ -399,8 +399,8 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
 
 
     // Initialize figure things 
-    int i = 2;
-    auto figureInfo = initFigures(vertices[i], normals[i]);
+    int idxOfFigure = 2;
+    auto figureInfo = initFigures(vertices[idxOfFigure], normals[idxOfFigure]);
     unsigned int shaderProgram = figureInfo.first;
     unsigned int VAO = figureInfo.second;
    
@@ -453,9 +453,9 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
 
         // Feature detection, description, then matching and tracking
         vector<Mat> rvec, tvec;
-        int detectFound = featureMatcher(frame, physicalWidth, physicalHeight, rvec, tvec, tracker);
+        vector<int> detectedCards = featureMatcher(frame, physicalWidth, physicalHeight, rvec, tvec, tracker);
 
-        cout << "Found " << detectFound << " card(s)." << endl;
+        cout << "Found " << detectedCards.size() << " card(s)." << endl;
 
         //Clear the color 
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
@@ -500,7 +500,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
         // render figures
-        if (detectFound > 0) {
+        if (detectedCards.size() > 0) {
             glEnable(GL_DEPTH_TEST); // making the cubes render in the correct way 
             glUseProgram(shaderProgram);
             glBindVertexArray(VAO);
@@ -527,9 +527,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
             unsigned int modelLoc = glGetUniformLocation(shaderProgram, "model");
 
             
-
-            
-            for (int i = 0; i < detectFound; ++i) {
+            for (int i = 0; i < detectedCards.size(); ++i) {
 				// translating the figure onto the detected card
                 // flipping y and z cause openGL is silly like that
                 glm::vec3 position(
@@ -545,19 +543,38 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
                     ? glm::normalize(glm::vec3(-rot[0], rot[1], rot[2]))
 					: glm::vec3(1.0f, 0.0f, 0.0f));
 
-                // mimrroring cause yeah...
+                // mirroring cause yeah...
                 glm::mat4 model = glm::scale(glm::mat4(1.0f), glm::vec3(-1.0f, 1.0f, 1.0f));
 
-                //placement on the card
+                //placement of the figure based on the position and rotation of the card
 				model = glm::translate(model, position); 
                 model = glm::rotate(model, angle, axis);
+                
+                int cardIndex = detectedCards[i];
 
-                vec3 card_center = vec3(physicalWidth * 0.5f, -physicalHeight * 0.5f, 0.0f);
-                model = glm::translate(model, card_center);
-                model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+                float imageWidth = tracker.cardSizes[cardIndex].width;
+                float imageHeight = tracker.cardSizes[cardIndex].height;
 
-                glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-                glDrawArrays(GL_TRIANGLES, 0, vertices[i].size());
+                float scaleX = physicalWidth / imageWidth;
+                float scaleY = physicalHeight / imageHeight;
+                
+                //placing heart at the center of each contour of the card
+                for(int j=0; j<tracker.allContourCenters[cardIndex].size(); j++){
+                    //glm::mat4 contourModel = model;
+                    Point2f center = tracker.allContourCenters[cardIndex][j];
+                    float x = center.x * scaleX;
+                    float y = center.y * scaleY;
+                    // Create a separate model matrix for this heart
+                    glm::mat4 contourModel = model;
+                    // Translate to the contour center
+                    contourModel = glm::translate(contourModel, glm::vec3(x, -y, 0.0f));  
+                    //Making the figure stand up instead of laying down by rotating
+                    contourModel = glm::rotate(contourModel, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+                    // Upload the individual model matrix
+                    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(contourModel));
+                    // Draw the heart
+                    glDrawArrays(GL_TRIANGLES, 0, vertices[idxOfFigure].size());
+                }
 
             }
         }

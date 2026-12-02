@@ -32,7 +32,7 @@ struct TrackerData {
 	vector<vector<KeyPoint>> cardkps;
 	vector<Mat> cardDesc;
 	std::vector<cv::Size> cardSizes;
-	vector<vector<int>> contourCenters;
+	vector<vector<Point2f>> allContourCenters;
 };
 
 /* At initialization (which we perform once), we take each reference image, 
@@ -111,20 +111,20 @@ bool initFeatures(TrackerData& tracker) {
         findContours(binary, contours_output, RETR_LIST, CHAIN_APPROX_SIMPLE); // RETR_EXTERNAL (creates hierarchy if there are nested figures in figures)
 		double MaxAreaContour = 500000.0;
 		double MinAreaContour = 14000.0;
+		vector<Point2f> contourCenters;
 		for(int i=0; i < contours_output.size(); i++){
 			double areaContour = cv::contourArea(contours_output[i]);
 			cout << "Contour" << i << ": " << areaContour << endl;
 			Rect bounds = boundingRect(contours_output[i]);
 			bool isBorder = bounds.width > 0.9 * targetImg.cols || bounds.height > 0.9 * targetImg.rows;
 			if(areaContour< MaxAreaContour && areaContour > MinAreaContour && !isBorder){
-				
 				//Finding the center of the contours \o/
 				Moments M = moments(contours_output[i]);
-				int cx, cy;
+				float cx, cy;
 				if(M.m00 != 0){
 					cx = M.m10/M.m00;
 					cy = M.m01/M.m00;
-					tracker.contourCenters.push_back({cx, cy});
+					contourCenters.emplace_back(cx, cy);
 					Point center_point = Point(cx, cy);
 					cv::circle(contourImg, center_point, 10, cv::Scalar(0,0,255), -1);
 				}
@@ -142,23 +142,16 @@ bool initFeatures(TrackerData& tracker) {
 
 			}
 		} // at this point we've drawn the contours around the figures in the middle of the cards and we calculated the center and save those in the struct
-
-		//drawContours(contourImg, contours_output, -1, Scalar(255,0,0), 3);
-
-		imshow("Original", targetImg);
-		imshow("Binary", binary);
-		imshow("Contours", contourImg);
-
-		waitKey(0);
+		tracker.allContourCenters.push_back(contourCenters);
 	}
 	return !tracker.cardDesc.empty();
 }
 
-int featureMatcher(Mat& frame, const float physicalWidth, const float physicalHeight, vector<Mat> &out_rvec, vector<Mat> &out_tvec, TrackerData& tracker) {
-	int detectedCount = 0;
+vector<int> featureMatcher(Mat& frame, const float physicalWidth, const float physicalHeight, vector<Mat> &out_rvec, vector<Mat> &out_tvec, TrackerData& tracker) {
+	vector<int> detectedCard;
 	if (frame.empty()) {
 		cout << "frame empty in feature matcher ono" << endl;
-		return detectedCount;
+		return detectedCard;
 	}
 	Mat grayFrame;
 	//Starts the camera feed loop
@@ -170,7 +163,7 @@ int featureMatcher(Mat& frame, const float physicalWidth, const float physicalHe
 	vector<KeyPoint> frameKps;
 	Mat frameDesc;
 	tracker.sift->detectAndCompute(grayFrame, noArray(), frameKps, frameDesc);
-	if (frameDesc.rows < 2) return detectedCount;
+	if (frameDesc.rows < 2) return detectedCard;
 
 	for (int i = 0; i < tracker.cardDesc.size(); i++) {
 		if (tracker.cardDesc[i].rows < 2) continue;
@@ -271,7 +264,7 @@ int featureMatcher(Mat& frame, const float physicalWidth, const float physicalHe
 		//cout << "tvec: \n" << tvec << endl;
 		out_rvec.push_back(rvec);
 		out_tvec.push_back(tvec);
-		detectedCount++;
+		detectedCard.push_back(i);
 	}
-	return detectedCount;
+	return detectedCard;
 }
