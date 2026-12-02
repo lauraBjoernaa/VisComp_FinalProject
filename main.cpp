@@ -365,20 +365,27 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
 glm::mat4 projectionFromCameraMatrix(const Mat& cameraMatrix, float width, float height, float nearPlane, float farPlane) {
 	Mat k; // the intrinsic camera matrix
 	cameraMatrix.convertTo(k, CV_32F);
-
-	float fx = k.at<float>(0, 0);
+    //splits into focal lengths and the optical centers (0,0 in top left)
+	float fx = k.at<float>(0, 0); 
 	float fy = k.at<float>(1, 1);
 	float cx = k.at<float>(0, 2);
 	float cy = k.at<float>(1, 2);
+    //float skew = k.at<float>(0, 1); <- empty :(
 
+    //defines the 4x4 matrix because openGL uses that 
     glm::mat4 projection(0.0f);
+
+    // since it expects (0,0) to be in the center, we map it, following:
+	// https://strawlab.org/2011/11/05/augmented-reality-with-OpenGL/
+    // we ignore the x0 and y0 from the guide though.
     projection[0][0] = 2.0f * fx / width;
+    //projection[1][0] = -skew * fy / height; <- is ditched as there aint no skew no more... unless we're dealing with an old camera :x
     projection[1][1] = 2.0f * fy / height;
-    projection[2][0] = (2.0f * cx / width)- 1.0f;
-	projection[2][1] = (2.0f * cy / height) - 1.0f;
-    projection[2][2] = -(farPlane + nearPlane) / (farPlane - nearPlane);
+	projection[2][0] = (2.0f * cx-width) /width; //adjusted a little cause we mirror 
+	projection[2][1] = (-height +2.0f * cy)/height;
+    projection[2][2] = (-farPlane - nearPlane) / (farPlane - nearPlane);
 	projection[2][3] = -1.0f;
-	projection[3][2] = -(2.0f * farPlane * nearPlane) / (farPlane - nearPlane);
+	projection[3][2] = (-2.0f * farPlane * nearPlane) / (farPlane - nearPlane);
 
     return projection;
 }
@@ -551,6 +558,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
 				model = glm::translate(model, position); 
                 model = glm::rotate(model, angle, axis);
 
+                //adjusting to the center of the card, as origin is top left.
                 vec3 card_center = vec3(physicalWidth * 0.5f, -physicalHeight * 0.5f, 0.0f);
                 model = glm::translate(model, card_center);
                 model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
