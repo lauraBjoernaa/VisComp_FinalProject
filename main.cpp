@@ -562,7 +562,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals) {
             }
         }
 
-        
+        // this is a test commit and push
         int width, height;
         glfwGetWindowSize(window, &width, &height);
         glfwSetWindowSize(window, width, height);
