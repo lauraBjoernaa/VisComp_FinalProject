@@ -354,17 +354,24 @@ glm::mat4 projectionFromCameraMatrix(const Mat &cameraMatrix, float width, float
     Mat k; // the intrinsic camera matrix
     cameraMatrix.convertTo(k, CV_32F);
 
+    //float skew = k.at<float>(0, 1); <- empty :(
     float fx = k.at<float>(0, 0);
     float fy = k.at<float>(1, 1);
     float cx = k.at<float>(0, 2);
     float cy = k.at<float>(1, 2);
 
+    //defines the 4x4 matrix because openGL uses that 
     glm::mat4 projection(0.0f);
+
+    // since it expects (0,0) to be in the center, we map it, following:
+    // https://strawlab.org/2011/11/05/augmented-reality-with-OpenGL/
+    // we ignore the x0 and y0 from the guide though.
     projection[0][0] = 2.0f * fx / width;
+    //projection[1][0] = -skew * fy / height; <- is ditched as there aint no skew no more... unless we're dealing with an old camera :x
     projection[1][1] = 2.0f * fy / height;
     projection[2][0] = (2.0f * cx / width) - 1.0f;
-    projection[2][1] = (2.0f * cy / height) - 1.0f;
-    projection[2][2] = -(farPlane + nearPlane) / (farPlane - nearPlane);
+    projection[2][1] = (-height + 2.0f * cy) / height;
+    projection[2][2] = (-farPlane - nearPlane) / (farPlane - nearPlane);
     projection[2][3] = -1.0f;
     projection[3][2] = -(2.0f * farPlane * nearPlane) / (farPlane - nearPlane);
 
