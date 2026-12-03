@@ -82,16 +82,16 @@ const char *fragmentShaderSourceRed = "#version 330 core\n"
 
 // Fragment Shader - calculating the color output of your pixels (vec4 is the final color) red heart
 const char* fragmentShaderSourceBlack = "#version 330 core\n"
-"out vec4 FragColor;\n"
-"in vec3 Normal;\n"
-"void main()\n"
-"{\n"
-"   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
-"   vec3 norm = normalize(Normal);\n"
-"   float diff = max(dot(norm,lightDir), 0.2);\n"
-"   vec3 ourColor = vec3(0.0,0.0,0.0);\n"
-"   FragColor = vec4(diff*ourColor, 1.0f);\n"
-"}\0";
+                                    "out vec4 FragColor;\n"
+                                    "in vec3 Normal;\n"
+                                    "void main()\n"
+                                    "{\n"
+                                    "   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
+                                    "   vec3 norm = normalize(Normal);\n"
+                                    "   float diff = max(dot(norm,lightDir), 0.2);\n"
+                                    "   vec3 ourColor = vec3(0.1,0.1,0.1);\n"
+                                    "   FragColor = vec4(diff*ourColor, 1.0f);\n"
+                                    "}\0";
 
 // These two are for the background image (window)
 // Vertex Shader - for texture
@@ -309,9 +309,6 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
         glShaderSource(fragmentShader, 1, &fragmentShaderSourceBlack, NULL);
     }
    
-
-
-
     glCompileShader(fragmentShader);
 
     // LINK SHADERS
@@ -410,6 +407,24 @@ glm::mat4 projectionFromCameraMatrix(const Mat &cameraMatrix, float width, float
  */
 void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
 {
+
+    std::filesystem::path yamlPath = std::filesystem::path(PROJECT_DIR) / "calibration" / "camera.yaml";
+    // Only run calibration once if camera.yaml is missing
+    if (!std::filesystem::exists(yamlPath))
+    {
+        Mat cameraMatrix = Mat::eye(3, 3, CV_64F);
+        Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
+        if (!calibrateCamera(cameraMatrix, distCoeffs))
+        {
+            std::cerr << "Calibration of camera failed!" << std::endl;
+            return;
+        } else {
+        cout << "CALIBRATION SUCCESSFUL" << endl;
+    } 
+    }
+   
+
+    
     // Initializing the tracker
     TrackerData tracker;
     if (!initFeatures(tracker))
@@ -440,26 +455,12 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
     const float physicalWidth = 5.5f; // cm, for example 7.8f = 7.8 cm
     const float physicalHeight = 8.5f;
 
-    // Calibrating the camera --- COULD POTENTIALLY BE DELETED
-    Mat cameraMatrix = Mat::eye(3, 3, CV_64F); // The intrinsic matrix K
-    Mat distCoeffs = Mat::zeros(8, 1, CV_64F);
-    bool calibration = calibrateCamera(cameraMatrix, distCoeffs);
-
-    if (!calibration)
-    {
-        cout << "Calibration of camera failed!" << endl;
-        return;
-    }
-    else
-    {
-        cout << "CALIBRATION SUCCESSFUL" << endl;
-    } // ------- COULD BE DELETED UNTIL HERE??
-
+    
     // Live background
     VideoCapture camera;
     Mat frame;
     camera.open(0);
-    cout << "Live camera resolution: "
+    cout << "Live camera refution: "
          << camera.get(CAP_PROP_FRAME_WIDTH)
          << " x "
          << camera.get(CAP_PROP_FRAME_HEIGHT)
@@ -484,8 +485,6 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
         // Clear the color
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
         // Clear the screen.
-        glClear(GL_COLOR_BUFFER_BIT);
-
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // Changing the filter and making sure that the G button is pressed once

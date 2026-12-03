@@ -108,8 +108,9 @@ bool initFeatures(TrackerData &tracker)
 
 		// ---- DEBUG VISUALIZATION ----
 
+		/*
 		Mat debugImg = Mat::zeros(symImg.size(), CV_8UC3);
-
+				
 		drawContours(
 			debugImg,
 			outputSym,
@@ -127,6 +128,7 @@ bool initFeatures(TrackerData &tracker)
 		imshow("Contour used in matchShapes", debugImg);
 
 		waitKey(0);
+		*/
 	}
 
 	destroyAllWindows();
@@ -309,9 +311,9 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 			objPts, inlierDest,
 			tracker.cameraMatrix, tracker.distCoeffs,
 			rvec, tvec,
-			false, 400, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE);
+			false, 400, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE); 
 		// refining on inliers only
-		if (!ok || inliers.size() < 12)
+		if (!ok || inliers.size() < 6) // before 12
 			continue;
 		// drawing the box around the card
 
@@ -323,6 +325,49 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 
 		std::vector<cv::Point2f> cardCorners;
 		cv::perspectiveTransform(refCorners, cardCorners, H);
+
+
+		// CHAT 
+
+		
+
+		// 1. Reject tiny false blobs (like the 5-pixel smear on the sleeve/wrist)
+		double area = cv::contourArea(cardCorners);
+		if (area < 3000.0)
+			continue;
+
+		// 2. Reject self-intersecting / twisted bow-tie quads
+		if (!cv::isContourConvex(cardCorners))
+			continue;
+
+		// 3. Reject impossible aspect ratios (a real 5.5 x 8.5 cm card is ~1.54; allow perspective tilt)
+		cv::RotatedRect minRect = cv::minAreaRect(cardCorners);
+		float w = minRect.size.width;
+		float h = minRect.size.height;
+		if (w <= 0.0f || h <= 0.0f)
+			continue;
+
+		float aspect = std::max(w, h) / std::min(w, h);
+		if (aspect < 1.15f || aspect > 2.2f)
+			continue;
+
+		// 4. Reject quads that shoot way outside the camera frame
+		bool outOfBounds = false;
+		for (const auto& pt : cardCorners)
+		{
+			if (pt.x < -frame.cols * 0.25f || pt.x > frame.cols * 1.25f ||
+				pt.y < -frame.rows * 0.25f || pt.y > frame.rows * 1.25f)
+			{
+				outOfBounds = true;
+				break;
+			}
+		}
+		if (outOfBounds)
+			continue;
+		// CHAT
+
+
+
 		for (int j = 0; j < 4; ++j)
 		{
 			cv::line(
