@@ -89,7 +89,7 @@ const char* fragmentShaderSourceBlack = "#version 330 core\n"
                                     "   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
                                     "   vec3 norm = normalize(Normal);\n"
                                     "   float diff = max(dot(norm,lightDir), 0.2);\n"
-                                    "   vec3 ourColor = vec3(0.1,0.1,0.1);\n"
+                                    "   vec3 ourColor = vec3(0.3,0.3,0.3);\n"
                                     "   FragColor = vec4(diff*ourColor, 1.0f);\n"
                                     "}\0";
 
@@ -389,7 +389,7 @@ glm::mat4 projectionFromCameraMatrix(const Mat &cameraMatrix, float width, float
     projection[0][0] = 2.0f * fx / width;
     //projection[1][0] = -skew * fy / height; <- is ditched as there aint no skew no more... unless we're dealing with an old camera :x
     projection[1][1] = 2.0f * fy / height;
-    projection[2][0] = (2.0f * cx / width) - 1.0f;
+    projection[2][0] = 1.0f -(2.0f * cx / width);
     projection[2][1] = (-height + 2.0f * cy) / height;
     projection[2][2] = (-farPlane - nearPlane) / (farPlane - nearPlane);
     projection[2][3] = -1.0f;
@@ -505,7 +505,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
         if (!frame.empty())
         {
             // OpenCV camera frames are BGR and start at the top-left. - from Stefanie
-            flip(frame, frame, -1);
+            flip(frame, frame, 0);
             if (grayscale)
             {
                 cvtColor(frame, frame, COLOR_BGR2GRAY);
@@ -558,28 +558,25 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
                 // 3D - model
                 unsigned int modelLoc = glGetUniformLocation(shaderProgram_of_suits[cardSymbol], "model");
 
-                // translating the figure onto the detected card
-                // flipping y and z cause openGL is silly like that
-                glm::vec3 position(
-                    tvec[i].at<double>(0),
-                    -tvec[i].at<double>(1),
-                    -tvec[i].at<double>(2));
-
-                // Get rotated idot
-                cv::Vec3d rot(rvec[i]);
-                float angle = (float)norm(rot);
-                glm::vec3 axis(angle > 0.0f
-                                   ? glm::normalize(glm::vec3(-rot[0], rot[1], rot[2]))
-                                   : glm::vec3(1.0f, 0.0f, 0.0f));
-
-                // mirroring cause yeah...
-                glm::mat4 model = glm::scale(glm::mat4(1.0f), glm::vec3(-1.0f, 1.0f, 1.0f));
-
-                // placement of the figure based on the position and rotation of the card
-                model = glm::translate(model, position);
-                model = glm::rotate(model, angle, axis);
-
+                Mat RMat;
+                Rodrigues(rvec[i], RMat);
                 
+				glm::mat4 cvPose(1.0f);
+
+                for (int row = 0; row < 3; ++row) {
+                    for (int col = 0; col < 3; ++col) {
+                        cvPose[col][row] = static_cast<float>(RMat.at<double>(row, col));
+                    }
+
+                    cvPose[3][row] = static_cast<float>(tvec[i].at<double>(row));
+                }
+
+                glm::mat4 openCvToGL(1.0f);
+
+                openCvToGL[1][1] = -1.0f;
+                openCvToGL[2][2] = -1.0f;
+
+                glm::mat4 model = openCvToGL * cvPose;
 
                 float imageWidth = tracker.cardSizes[cardIndex].width;
                 float imageHeight = tracker.cardSizes[cardIndex].height;
@@ -597,11 +594,11 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
                     // Create a separate model matrix for this heart
                     glm::mat4 contourModel = model;
                     // Translate to the contour center
-                    contourModel = glm::translate(contourModel, glm::vec3(x, -y, 0.0f));
+                    contourModel = glm::translate(contourModel, glm::vec3(x, y, 0.0f));
                     // Making the figure stand up instead of laying down by rotating
                     contourModel = glm::rotate(contourModel, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
                     // Resize figures
-                    contourModel = glm::scale(contourModel, glm::vec3(0.8f));
+                    contourModel = glm::scale(contourModel, glm::vec3(0.99999f));
                     // Upload the individual model matrix
                     glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(contourModel));
                     // Draw the heart
