@@ -68,7 +68,7 @@ const char *vertexShaderSource = "#version 330 core\n"
                                  "}\0";
 
 // Fragment Shader - calculating the color output of your pixels (vec4 is the final color) red heart
-const char *fragmentShaderSource = "#version 330 core\n"
+const char *fragmentShaderSourceRed = "#version 330 core\n"
                                    "out vec4 FragColor;\n"
                                    "in vec3 Normal;\n"
                                    "void main()\n"
@@ -79,6 +79,19 @@ const char *fragmentShaderSource = "#version 330 core\n"
                                    "   vec3 ourColor = vec3(1.0,0.0,0.0);\n"
                                    "   FragColor = vec4(diff*ourColor, 1.0f);\n"
                                    "}\0";
+
+// Fragment Shader - calculating the color output of your pixels (vec4 is the final color) red heart
+const char* fragmentShaderSourceBlack = "#version 330 core\n"
+"out vec4 FragColor;\n"
+"in vec3 Normal;\n"
+"void main()\n"
+"{\n"
+"   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
+"   vec3 norm = normalize(Normal);\n"
+"   float diff = max(dot(norm,lightDir), 0.2);\n"
+"   vec3 ourColor = vec3(0.0,0.0,0.0);\n"
+"   FragColor = vec4(diff*ourColor, 1.0f);\n"
+"}\0";
 
 // These two are for the background image (window)
 // Vertex Shader - for texture
@@ -264,7 +277,7 @@ std::pair<unsigned int, unsigned int> initTexture()
     return {shaderProgramT, VAOT};
 }
 
-std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<vec3> normals)
+std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<vec3> normals, int suit)
 {
     // VERTEX SHADER
     // Compiling
@@ -288,7 +301,17 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
     // Compiling
     unsigned int fragmentShader;
     fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
+
+    if (suit == 1 || suit == 2) {
+        glShaderSource(fragmentShader, 1, &fragmentShaderSourceRed, NULL);
+    }
+    else {
+        glShaderSource(fragmentShader, 1, &fragmentShaderSourceBlack, NULL);
+    }
+   
+
+
+
     glCompileShader(fragmentShader);
 
     // LINK SHADERS
@@ -400,7 +423,7 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
     vector<int> VAO_of_suits;
     for (int ij = 0; ij < 4; ij++)
     {
-        auto figureInfo = initFigures(vertices[ij], normals[ij]);
+        auto figureInfo = initFigures(vertices[ij], normals[ij], ij);
         shaderProgram_of_suits.push_back(figureInfo.first);
         VAO_of_suits.push_back(figureInfo.second);
     }
