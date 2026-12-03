@@ -33,6 +33,11 @@ struct TrackerData
 	std::vector<cv::Size> cardSizes;
 	vector<vector<Point2f>> allContourCenters;
 	vector<int> symbolOfSpecificCard;
+
+	// Previous orientation 
+	vector<vector<Point2f>> prevCorners; 
+	vector<bool> hasPrevCorners; 
+
 };
 
 /* At initialization (which we perform once), we take each reference image,
@@ -228,6 +233,12 @@ bool initFeatures(TrackerData &tracker)
 	{
 		cout << "the symbols of the card " << t << ": " << tracker.symbolOfSpecificCard[t] << endl;
 	}
+
+	// Saving the orientation in the struct 
+	tracker.prevCorners.resize(tracker.cardDesc.size());
+
+	tracker.hasPrevCorners.assign(tracker.cardDesc.size(), false);
+
 	return !tracker.cardDesc.empty();
 }
 
@@ -297,6 +308,55 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		float scaleX = physicalWidth / imageWidth;
 		float scaleY = physicalHeight / imageHeight;
 
+		// Correcting the flipping Homography 
+		bool flipped = false;
+		// drawing the box around the card
+
+		std::vector<cv::Point2f> refCorners = {
+			{0.0f, 0.0f},
+			{imageWidth - 1, 0.0f},
+			{imageWidth - 1, imageHeight - 1},
+			{0.0f, imageHeight - 1} };
+
+		std::vector<cv::Point2f> cardCorners;
+		cv::perspectiveTransform(refCorners, cardCorners, H);
+
+		if (tracker.hasPrevCorners[i]) {
+			double normalError = 0.0;
+			double flippedError = 0.0; 
+
+
+			for (int j = 0; j < 4; j++) {
+				Point2f normalDiff = cardCorners[j] - tracker.prevCorners[i][j]; 
+				Point2f flippedDiff = cardCorners[(j + 2) % 4] - tracker.prevCorners[i][j];
+
+				normalError += normalDiff.dot(normalDiff);
+				flippedError += flippedDiff.dot(flippedDiff);
+
+			}
+
+			flipped = flippedError < normalError; 
+
+		}
+
+		if (flipped) {
+			Mat S = (Mat_<double>(3, 3) << -1.0, 0.0, imageWidth - 1,
+											0.0, -1.0, imageHeight - 1,
+											0.0, 0.0, 1.0);
+
+			// Correct H 
+			H = H * S; 
+
+			for (Point2f& p : inlierSrc) {
+				p.x = imageWidth - 1 - p.x; 
+				p.y = imageHeight - 1 - p.y;
+			}
+
+			perspectiveTransform(refCorners, cardCorners, H);
+		}
+
+		
+
 		vector<Point3f> objPts;
 
 		for (const auto &p : inlierSrc)
@@ -315,17 +375,7 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		// refining on inliers only
 		if (!ok || inliers.size() < 6) // before 12
 			continue;
-		// drawing the box around the card
-
-		std::vector<cv::Point2f> refCorners = {
-			{0.0f, 0.0f},
-			{imageWidth - 1, 0.0f},
-			{imageWidth - 1, imageHeight - 1},
-			{0.0f, imageHeight - 1}};
-
-		std::vector<cv::Point2f> cardCorners;
-		cv::perspectiveTransform(refCorners, cardCorners, H);
-
+		
 
 		// CHAT 
 
@@ -390,6 +440,10 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 				 tracker.cameraMatrix, tracker.distCoeffs,
 				 rvec, tvec,
 				 true, SOLVEPNP_ITERATIVE);
+
+
+		tracker.prevCorners[i] = cardCorners;
+		tracker.hasPrevCorners[i] = true;
 
 		// cout << "rvec: \n" << rvec << endl;
 		// cout << "tvec: \n" << tvec << endl;
