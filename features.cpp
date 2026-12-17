@@ -35,8 +35,8 @@ struct TrackerData
 	vector<int> symbolOfSpecificCard;
 
 	// Previous orientation 
-	vector<vector<Point2f>> prevCorners; 
-	vector<bool> hasPrevCorners; 
+	vector<vector<Point2f>> prevCorners;
+	vector<bool> hasPrevCorners;
 
 };
 
@@ -45,7 +45,7 @@ detect the contours and store the centers (x,y) of each contour
 Later at runtime, we recognize the card, estimate the pose and render 3D suits a5 stored (x,y) positions
 */
 
-bool initFeatures(TrackerData &tracker)
+bool initFeatures(TrackerData& tracker)
 {
 	// Loads the target images/cards for the tracking -----------------------------------------------------------------------
 	string yamlPath = string(PROJECT_DIR) + "/calibration/camera.yaml";
@@ -73,9 +73,9 @@ bool initFeatures(TrackerData &tracker)
 	}
 
 	std::cout << "Calibration parameters loaded! \n"
-			  << std::endl;
+		<< std::endl;
 	std::cout << "Camera matrix: \n"
-			  << tracker.cameraMatrix << std::endl;
+		<< tracker.cameraMatrix << std::endl;
 
 	// Find contoures of just the figures
 	// Get project directory from CMake
@@ -85,16 +85,16 @@ bool initFeatures(TrackerData &tracker)
 	vector<String> symbols;
 	glob((figurePath / "*.png").string(), symbols);
 	vector<vector<Point>> symbolContours;
-	/* for (const auto &sym : symbols)
-	{
+	for (const auto& sym : symbols) {
 		Mat symImg = imread(sym, IMREAD_GRAYSCALE);
 		Mat binary;
 		vector<vector<Point>> outputSym;
 		threshold(symImg, binary, 127, 255, THRESH_BINARY_INV);
 		findContours(binary, outputSym, RETR_LIST, CHAIN_APPROX_SIMPLE);
 		symbolContours.emplace_back(outputSym[0]);
-	} */
-	for (const auto &sym : symbols)
+	}
+
+	for (const auto& sym : symbols)
 	{
 		Mat symImg = imread(sym, IMREAD_GRAYSCALE);
 		Mat binary;
@@ -111,11 +111,8 @@ bool initFeatures(TrackerData &tracker)
 
 		symbolContours.emplace_back(outputSym[0]);
 
-		// ---- DEBUG VISUALIZATION ----
-
-		/*
 		Mat debugImg = Mat::zeros(symImg.size(), CV_8UC3);
-				
+
 		drawContours(
 			debugImg,
 			outputSym,
@@ -126,14 +123,7 @@ bool initFeatures(TrackerData &tracker)
 		cout << "Symbol: " << sym << endl;
 		cout << "Number of contours: " << outputSym.size() << endl;
 		cout << "Selected contour area: "
-			 << contourArea(outputSym[0]) << endl;
-
-		imshow("Original symbol", symImg);
-		imshow("After thresholding", binary);
-		imshow("Contour used in matchShapes", debugImg);
-
-		waitKey(0);
-		*/
+			<< contourArea(outputSym[0]) << endl;
 	}
 
 	destroyAllWindows();
@@ -148,7 +138,7 @@ bool initFeatures(TrackerData &tracker)
 	filesystem::path cardPath = projectPath / "Cards";
 	vector<String> images;
 	glob((cardPath / "*.png").string(), images);
-	for (const auto &img : images)
+	for (const auto& img : images)
 	{
 		cout << "Processing: " << img << endl;
 		Mat targetImg = imread(img, IMREAD_GRAYSCALE);
@@ -215,16 +205,17 @@ bool initFeatures(TrackerData &tracker)
 				}
 
 				drawContours(contourImg,
-							 contours_output,
-							 i,
-							 cv::Scalar(0, 0, 255),
-							 5, // thickness
-							 LINE_8,
-							 cv::noArray(),
-							 1, // max level
-							 cv::Point(0, 0));
+					contours_output,
+					i,
+					cv::Scalar(0, 0, 255),
+					5, // thickness
+					LINE_8,
+					cv::noArray(),
+					1, // max level
+					cv::Point(0, 0));
 			}
 		} // at this point we've drawn the contours around the figures in the middle of the cards and we calculated the center and save those in the struct
+		
 		tracker.symbolOfSpecificCard.push_back(symbolResult);
 		tracker.allContourCenters.push_back(contourCenters);
 	}
@@ -242,7 +233,7 @@ bool initFeatures(TrackerData &tracker)
 	return !tracker.cardDesc.empty();
 }
 
-vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float physicalHeight, vector<Mat> &out_rvec, vector<Mat> &out_tvec, TrackerData &tracker)
+vector<int> featureMatcher(Mat& frame, const float physicalWidth, const float physicalHeight, vector<Mat>& out_rvec, vector<Mat>& out_tvec, TrackerData& tracker)
 {
 	vector<int> detectedCard;
 	if (frame.empty())
@@ -272,7 +263,7 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		tracker.matcher->knnMatch(tracker.cardDesc[i], frameDesc, knnMatches, 2);
 		vector<Point2f> srcPts, destPts;
 		// finding good matches with k-nearest neighbour
-		for (const auto &m : knnMatches)
+		for (const auto& m : knnMatches)
 		{
 			if (m.size() >= 2 && m[0].distance < 0.7f * m[1].distance)
 			{
@@ -313,21 +304,21 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		// drawing the box around the card
 
 		std::vector<cv::Point2f> refCorners = {
-			{0.0f, 0.0f},
-			{imageWidth - 1, 0.0f},
-			{imageWidth - 1, imageHeight - 1},
-			{0.0f, imageHeight - 1} };
+			{ 0.0f, 0.0f },
+			{ imageWidth - 1, 0.0f },
+			{ imageWidth - 1, imageHeight - 1 },
+			{ 0.0f, imageHeight - 1 } };
 
 		std::vector<cv::Point2f> cardCorners;
 		cv::perspectiveTransform(refCorners, cardCorners, H);
 
 		if (tracker.hasPrevCorners[i]) {
 			double normalError = 0.0;
-			double flippedError = 0.0; 
+			double flippedError = 0.0;
 
 
 			for (int j = 0; j < 4; j++) {
-				Point2f normalDiff = cardCorners[j] - tracker.prevCorners[i][j]; 
+				Point2f normalDiff = cardCorners[j] - tracker.prevCorners[i][j];
 				Point2f flippedDiff = cardCorners[(j + 2) % 4] - tracker.prevCorners[i][j];
 
 				normalError += normalDiff.dot(normalDiff);
@@ -335,31 +326,31 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 
 			}
 
-			flipped = flippedError < normalError; 
+			flipped = flippedError < normalError;
 
 		}
 
 		if (flipped) {
 			Mat S = (Mat_<double>(3, 3) << -1.0, 0.0, imageWidth - 1,
-											0.0, -1.0, imageHeight - 1,
-											0.0, 0.0, 1.0);
+				0.0, -1.0, imageHeight - 1,
+				0.0, 0.0, 1.0);
 
 			// Correct H 
-			H = H * S; 
+			H = H * S;
 
 			for (Point2f& p : inlierSrc) {
-				p.x = imageWidth - 1 - p.x; 
+				p.x = imageWidth - 1 - p.x;
 				p.y = imageHeight - 1 - p.y;
 			}
 
 			perspectiveTransform(refCorners, cardCorners, H);
 		}
 
-		
+
 
 		vector<Point3f> objPts;
 
-		for (const auto &p : inlierSrc)
+		for (const auto& p : inlierSrc)
 		{
 			objPts.emplace_back(p.x * scaleX, p.y * scaleY, 0.0f);
 		}
@@ -367,19 +358,18 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		// robustly finding 3D-2D inliers from the original matches
 		vector<int> inliers;
 		Mat rvec, tvec;
+
 		bool ok = solvePnPRansac(
 			objPts, inlierDest,
 			tracker.cameraMatrix, tracker.distCoeffs,
 			rvec, tvec,
-			false, 400, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE); 
+			false, 400, 4.0f, 0.99, inliers, SOLVEPNP_ITERATIVE);
 		// refining on inliers only
 		if (!ok || inliers.size() < 6) // before 12
 			continue;
-		
 
-		// CHAT 
 
-		
+		// CHAT ------------------------------------------------------
 
 		// 1. Reject tiny false blobs (like the 5-pixel smear on the sleeve/wrist)
 		double area = cv::contourArea(cardCorners);
@@ -414,7 +404,7 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		}
 		if (outOfBounds)
 			continue;
-		// CHAT
+		// CHAT ----------------------------------------------------------
 
 
 
@@ -437,9 +427,9 @@ vector<int> featureMatcher(Mat &frame, const float physicalWidth, const float ph
 		}
 
 		solvePnP(inlierObj, inlierImg,
-				 tracker.cameraMatrix, tracker.distCoeffs,
-				 rvec, tvec,
-				 true, SOLVEPNP_ITERATIVE);
+			tracker.cameraMatrix, tracker.distCoeffs,
+			rvec, tvec,
+			true, SOLVEPNP_ITERATIVE);
 
 
 		tracker.prevCorners[i] = cardCorners;

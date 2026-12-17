@@ -10,19 +10,19 @@
 #include <vector>
 #include <iostream> //std::
 
-/*
- * Include Glad
- */
+ /*
+  * Include Glad
+  */
 
 #define GLAD_GL_IMPLEMENTATION
 #include <glad/gl.h>
 #define GLFW_INCLUDE_NONE
-/*
- * Include GLFW
- * Multi-platform library for creating windows, contexts and surfaces, receiving input and events.
- */
+  /*
+   * Include GLFW
+   * Multi-platform library for creating windows, contexts and surfaces, receiving input and events.
+   */
 #include <GLFW/glfw3.h>
-GLFWwindow *window;
+GLFWwindow* window;
 
 /*
  *Include GLM - OpenGL Maths
@@ -49,71 +49,69 @@ using namespace std;
 // Texture
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
-bool grayscale;
-bool isGPressed = false;
 
 // These two are for the figures
 // Vertex Shader Cards
-const char *vertexShaderSource = "#version 330 core\n"
-                                 "layout (location = 0) in vec3 aPos;\n"
-                                 "layout (location = 1) in vec3 aNormal;\n"
-                                 "out vec3 Normal;\n"
-                                 "uniform mat4 projection;\n"
-                                 "uniform mat4 view;\n"
-                                 "uniform mat4 model;\n"
-                                 "void main()\n"
-                                 "{\n"
-                                 "   gl_Position = projection * view * model * vec4(aPos, 1.0);\n"
-                                 "   Normal = mat3(transpose(inverse(model)))*aNormal;\n"
-                                 "}\0";
+const char* vertexShaderSource = "#version 330 core\n"
+"layout (location = 0) in vec3 aPos;\n"
+"layout (location = 1) in vec3 aNormal;\n"
+"out vec3 Normal;\n"
+"uniform mat4 projection;\n"
+"uniform mat4 view;\n"
+"uniform mat4 model;\n"
+"void main()\n"
+"{\n"
+"   gl_Position = projection * view * model * vec4(aPos, 1.0);\n"
+"   Normal = mat3(transpose(inverse(model)))*aNormal;\n"
+"}\0";
 
 // Fragment Shader - calculating the color output of your pixels (vec4 is the final color) red heart
-const char *fragmentShaderSourceRed = "#version 330 core\n"
-                                   "out vec4 FragColor;\n"
-                                   "in vec3 Normal;\n"
-                                   "void main()\n"
-                                   "{\n"
-                                   "   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
-                                   "   vec3 norm = normalize(Normal);\n"
-                                   "   float diff = max(dot(norm,lightDir), 0.2);\n"
-                                   "   vec3 ourColor = vec3(1.0,0.0,0.0);\n"
-                                   "   FragColor = vec4(diff*ourColor, 1.0f);\n"
-                                   "}\0";
+const char* fragmentShaderSourceRed = "#version 330 core\n"
+"out vec4 FragColor;\n"
+"in vec3 Normal;\n"
+"void main()\n"
+"{\n"
+"   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
+"   vec3 norm = normalize(Normal);\n"
+"   float diff = max(dot(norm,lightDir), 0.2);\n"
+"   vec3 ourColor = vec3(1.0,0.0,0.0);\n"
+"   FragColor = vec4(diff*ourColor, 1.0f);\n"
+"}\0";
 
 // Fragment Shader - calculating the color output of your pixels (vec4 is the final color) red heart
 const char* fragmentShaderSourceBlack = "#version 330 core\n"
-                                    "out vec4 FragColor;\n"
-                                    "in vec3 Normal;\n"
-                                    "void main()\n"
-                                    "{\n"
-                                    "   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
-                                    "   vec3 norm = normalize(Normal);\n"
-                                    "   float diff = max(dot(norm,lightDir), 0.2);\n"
-                                    "   vec3 ourColor = vec3(0.3,0.3,0.3);\n"
-                                    "   FragColor = vec4(diff*ourColor, 1.0f);\n"
-                                    "}\0";
+"out vec4 FragColor;\n"
+"in vec3 Normal;\n"
+"void main()\n"
+"{\n"
+"   vec3 lightDir = normalize(vec3(0.0,0.0,1.0));\n"
+"   vec3 norm = normalize(Normal);\n"
+"   float diff = max(dot(norm,lightDir), 0.2);\n"
+"   vec3 ourColor = vec3(0.3,0.3,0.3);\n"
+"   FragColor = vec4(diff*ourColor, 1.0f);\n"
+"}\0";
 
 // These two are for the background image (window)
 // Vertex Shader - for texture
-const char *vertexShaderSourceTexture = "#version 330 core\n"
-                                        "layout (location = 0) in vec3 aPos;\n"
-                                        "layout (location = 2) in vec2 aTexCoord;\n"
-                                        "out vec2 TexCoord;\n"
-                                        "void main()\n"
-                                        "{\n"
-                                        "   gl_Position = vec4(aPos, 1.0);\n"
-                                        "   TexCoord = aTexCoord;\n"
-                                        "}\0";
+const char* vertexShaderSourceTexture = "#version 330 core\n"
+"layout (location = 0) in vec3 aPos;\n"
+"layout (location = 2) in vec2 aTexCoord;\n"
+"out vec2 TexCoord;\n"
+"void main()\n"
+"{\n"
+"   gl_Position = vec4(aPos, 1.0);\n"
+"   TexCoord = aTexCoord;\n"
+"}\0";
 
 // Fragment Shader - for texture
-const char *fragmentShaderSourceTexture = "#version 330 core\n"
-                                          "out vec4 FragColor;\n"
-                                          "in vec2 TexCoord;\n"
-                                          "uniform sampler2D ourTexture;\n"
-                                          "void main()\n"
-                                          "{\n"
-                                          "  FragColor = texture(ourTexture, TexCoord);\n"
-                                          "}\0";
+const char* fragmentShaderSourceTexture = "#version 330 core\n"
+"out vec4 FragColor;\n"
+"in vec2 TexCoord;\n"
+"uniform sampler2D ourTexture;\n"
+"void main()\n"
+"{\n"
+"  FragColor = texture(ourTexture, TexCoord);\n"
+"}\0";
 
 /* ---- Helper Functions  ------------------------------------------------------- */
 
@@ -156,7 +154,7 @@ bool initWindow(std::string windowName)
     return true;
 }
 
-GLuint loadTexture(const char *filename)
+GLuint loadTexture(const char* filename)
 {
     // from Stefanie
 
@@ -187,8 +185,8 @@ GLuint loadTexture(const char *filename)
     // set to work with any image size
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB,
-                 image.cols, image.rows, 0,
-                 GL_RGB, GL_UNSIGNED_BYTE, image.data);
+        image.cols, image.rows, 0,
+        GL_RGB, GL_UNSIGNED_BYTE, image.data);
 
     return texture;
 }
@@ -213,7 +211,7 @@ std::pair<unsigned int, unsigned int> initTexture()
     {
         glGetShaderInfoLog(vertexShaderT, 512, NULL, infoLogT);
         std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n"
-                  << infoLogT << std::endl;
+            << infoLogT << std::endl;
     }
 
     // FRAGMENT SHADER
@@ -238,7 +236,7 @@ std::pair<unsigned int, unsigned int> initTexture()
     {
         glGetProgramInfoLog(shaderProgramT, 512, NULL, infoLogT);
         std::cout << "ERROR::SHADER::LINKING::COMPILATION_FAILED\n"
-                  << infoLogT << std::endl;
+            << infoLogT << std::endl;
     }
 
     // Activating resulting program object
@@ -256,7 +254,7 @@ std::pair<unsigned int, unsigned int> initTexture()
 
         1.0f, -1.0f, 0.0f, 1.0f, 0.0f,
         -1.0f, -1.0f, 0.0f, 0.0f, 0.0f,
-        -1.0f, 1.0f, 0.0f, 0.0f, 1.0f};
+        -1.0f, 1.0f, 0.0f, 0.0f, 1.0f };
 
     unsigned int VBOT, VAOT;
     glGenVertexArrays(1, &VAOT);
@@ -267,14 +265,14 @@ std::pair<unsigned int, unsigned int> initTexture()
     glBufferData(GL_ARRAY_BUFFER, sizeof(textures_cap_frame), textures_cap_frame, GL_STATIC_DRAW);
 
     // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
     // texture coord attribute
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
-    return {shaderProgramT, VAOT};
+    return { shaderProgramT, VAOT };
 }
 
 std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<vec3> normals, int suit)
@@ -294,7 +292,7 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
     {
         glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
         std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n"
-                  << infoLog << std::endl;
+            << infoLog << std::endl;
     }
 
     // FRAGMENT SHADER
@@ -308,7 +306,7 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
     else {
         glShaderSource(fragmentShader, 1, &fragmentShaderSourceBlack, NULL);
     }
-   
+
     glCompileShader(fragmentShader);
 
     // LINK SHADERS
@@ -326,7 +324,7 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
     {
         glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
         std::cout << "ERROR::SHADER::LINKING::COMPILATION_FAILED\n"
-                  << infoLog << std::endl;
+            << infoLog << std::endl;
     }
 
     // Activating resulting program object
@@ -352,24 +350,24 @@ std::pair<unsigned int, unsigned int> initFigures(vector<vec3> vertices, vector<
 
     // Interpret the vertex data
     // position
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void *)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
     glEnableVertexAttribArray(0);
 
     // Adding the normals
     glBindBuffer(GL_ARRAY_BUFFER, normalVBO);
     glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(glm::vec3), &normals[0], GL_STATIC_DRAW);
 
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void *)0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
     glEnableVertexAttribArray(1);
 
     // Use the shader
     glUseProgram(shaderProgram);
 
-    return {shaderProgram, VAO};
+    return { shaderProgram, VAO };
 }
 
 // Projecting the figure on top of the cards
-glm::mat4 projectionFromCameraMatrix(const Mat &cameraMatrix, float width, float height, float nearPlane, float farPlane)
+glm::mat4 projectionFromCameraMatrix(const Mat& cameraMatrix, float width, float height, float nearPlane, float farPlane)
 {
     Mat k; // the intrinsic camera matrix
     cameraMatrix.convertTo(k, CV_32F);
@@ -389,7 +387,7 @@ glm::mat4 projectionFromCameraMatrix(const Mat &cameraMatrix, float width, float
     projection[0][0] = 2.0f * fx / width;
     //projection[1][0] = -skew * fy / height; <- is ditched as there aint no skew no more... unless we're dealing with an old camera :x
     projection[1][1] = 2.0f * fy / height;
-    projection[2][0] = 1.0f -(2.0f * cx / width);
+    projection[2][0] = 1.0f - (2.0f * cx / width);
     projection[2][1] = (-height + 2.0f * cy) / height;
     projection[2][2] = (-farPlane - nearPlane) / (farPlane - nearPlane);
     projection[2][3] = -1.0f;
@@ -418,13 +416,14 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
         {
             std::cerr << "Calibration of camera failed!" << std::endl;
             return;
-        } else {
-        cout << "CALIBRATION SUCCESSFUL" << endl;
-    } 
+        }
+        else {
+            cout << "CALIBRATION SUCCESSFUL" << endl;
+        }
     }
-   
 
-    
+
+
     // Initializing the tracker
     TrackerData tracker;
     if (!initFeatures(tracker))
@@ -449,22 +448,22 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
     unsigned int VAOT = textureInfo.second;
     // Get the texture
     string dinoPath = string(PROJECT_DIR) + "/trex-image-big.jpeg";
-    const char *dinoPathChar = dinoPath.c_str();
+    const char* dinoPathChar = dinoPath.c_str();
     GLuint texture = loadTexture(dinoPathChar);
 
     const float physicalWidth = 5.5f; // cm, for example 7.8f = 7.8 cm
     const float physicalHeight = 8.5f;
 
-    
+
     // Live background
     VideoCapture camera;
     Mat frame;
     camera.open(0);
     cout << "Live camera refution: "
-         << camera.get(CAP_PROP_FRAME_WIDTH)
-         << " x "
-         << camera.get(CAP_PROP_FRAME_HEIGHT)
-         << endl;
+        << camera.get(CAP_PROP_FRAME_WIDTH)
+        << " x "
+        << camera.get(CAP_PROP_FRAME_HEIGHT)
+        << endl;
 
     // Check if the ESC key was pressed or the window was closed
     while (glfwGetKey(window, GLFW_KEY_ESCAPE) != GLFW_PRESS && glfwWindowShouldClose(window) == 0)
@@ -480,48 +479,27 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
         vector<Mat> rvec, tvec;
         vector<int> detectedCards = featureMatcher(frame, physicalWidth, physicalHeight, rvec, tvec, tracker);
 
-        cout << "Found " << detectedCards.size() << " card(s)." << endl;
+        //cout << "Found " << detectedCards.size() << " card(s)." << endl;
 
         // Clear the color
         glClearColor(0.0f, 0.0f, 0.4f, 1.0f);
         // Clear the screen.
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Changing the filter and making sure that the G button is pressed once
-        if (glfwGetKey(window, GLFW_KEY_G) == GLFW_PRESS)
-        {
-            if (!isGPressed)
-            {
-                grayscale = !grayscale;
-                isGPressed = true;
-            }
-        }
-        else if (glfwGetKey(window, GLFW_KEY_G) == GLFW_RELEASE)
-        {
-            isGPressed = false;
-        }
-
         // render background (texture)
         if (!frame.empty())
         {
             // OpenCV camera frames are BGR and start at the top-left. - from Stefanie
             flip(frame, frame, 0);
-            if (grayscale)
-            {
-                cvtColor(frame, frame, COLOR_BGR2GRAY);
-                cvtColor(frame, frame, COLOR_GRAY2RGB);
-            }
-            else
-            {
-                cvtColor(frame, frame, COLOR_BGR2RGB);
-            }
+            cvtColor(frame, frame, COLOR_BGR2RGB);
+           
 
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, texture);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB,
-                         frame.cols, frame.rows, 0,
-                         GL_RGB, GL_UNSIGNED_BYTE, frame.data);
+                frame.cols, frame.rows, 0,
+                GL_RGB, GL_UNSIGNED_BYTE, frame.data);
         }
         glDisable(GL_DEPTH_TEST); // putting it in the back so we can see the cubes
         glUseProgram(shaderProgramT);
@@ -560,8 +538,8 @@ void renderLoop(vector<vector<vec3>> vertices, vector<vector<vec3>> normals)
 
                 Mat RMat;
                 Rodrigues(rvec[i], RMat);
-                
-				glm::mat4 cvPose(1.0f);
+
+                glm::mat4 cvPose(1.0f);
 
                 for (int row = 0; row < 3; ++row) {
                     for (int col = 0; col < 3; ++col) {
@@ -658,13 +636,13 @@ int main(void)
     vector<vector<glm::vec3>> all_vertices;
     vector<vector<glm::vec3>> all_normals;
     vector<vector<glm::vec2>> all_uvs;
-    for (const auto &fig : figures)
+    for (const auto& fig : figures)
     {
         vector<glm::vec3> vertices;
         vector<glm::vec3> normals;
         vector<glm::vec2> uvs;
         cout << "Processing figure: " << fig << endl;
-        const char *figPathChar = fig.c_str();
+        const char* figPathChar = fig.c_str();
         bool resOfObjLoad = loadOBJ(figPathChar, vertices, uvs, normals);
         i++;
         cout << "pushing into all vertices" << endl;
